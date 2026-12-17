@@ -19,7 +19,6 @@ const alwaysSmall = computed({
     count.value = newValue * 2
   }
 })
-
 </script>
 
 <style lang="scss" scoped>
