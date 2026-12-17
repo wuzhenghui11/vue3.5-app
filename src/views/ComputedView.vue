@@ -13,7 +13,6 @@ const alwaysSmall = computed({
     if (count.value <= 3) {
       return count.value
     }
-
     return previous
   },
   set (newValue) {
