@@ -8,6 +8,7 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
+      meta: { title: '首页' },
     },
     {
       path: '/about',
@@ -16,6 +17,84 @@ const router = createRouter({
       // this generates a separate chunk (About.[hash].js) for this route
       // which is lazy-loaded when the route is visited.
       component: () => import('../views/AboutView.vue'),
+      meta: { title: '关于' },
+    },
+    {
+      path: '/computed',
+      name: 'computed',
+      // route level code-splitting
+      // this generates a separate chunk (About.[hash].js) for this route
+      // which is lazy-loaded when the route is visited.
+      component: () => import('../views/ComputedView.vue'),
+      meta: { title: 'Computed 总览' },
+    },
+    {
+      path: '/computed/basic',
+      name: 'computed-basic',
+      component: () => import('../views/computed-demos/BasicComputedView.vue'),
+      meta: { title: '基础用法 + 缓存' },
+    },
+    {
+      path: '/computed/writable',
+      name: 'computed-writable',
+      component: () => import('../views/computed-demos/WritableComputedView.vue'),
+      meta: { title: '可写 computed' },
+    },
+    {
+      path: '/computed/previous',
+      name: 'computed-previous',
+      component: () => import('../views/computed-demos/PreviousValueView.vue'),
+      meta: { title: 'getter 取上一次值' },
+    },
+    {
+      path: '/computed/param',
+      name: 'computed-param',
+      component: () => import('../views/computed-demos/ParamComputedView.vue'),
+      meta: { title: '参数化 computed' },
+    },
+    {
+      path: '/computed/list',
+      name: 'computed-list',
+      component: () => import('../views/computed-demos/ListComputedView.vue'),
+      meta: { title: '列表派生' },
+    },
+    {
+      path: '/list/in-place',
+      name: 'list-in-place',
+      component: () => import('../views/list-demos/ListInPlaceView.vue'),
+      meta: { title: '就地更新（无 key）' },
+    },
+    {
+      path: '/list/keyed',
+      name: 'list-keyed',
+      component: () => import('../views/list-demos/ListKeyedView.vue'),
+      meta: { title: '使用 :key' },
+    },
+    {
+      path: '/event/scroll-passive',
+      name: 'event-scroll-passive',
+      component: () => import('../views/event-demos/ScrollPassiveView.vue'),
+      meta: { title: 'scroll.passive' },
+    },
+    {
+      path: '/event/key-aliases',
+      name: 'event-key-aliases',
+      component: () => import('../views/event-demos/KeyAliasesView.vue'),
+      meta: { title: '按键别名' },
+    },
+    // 演示「隐藏路由」：存在但不会出现在菜单中
+    {
+      path: '/hidden-demo',
+      name: 'hidden-demo',
+      redirect: '/',
+      meta: { hidden: true, title: '隐藏页面' },
+    },
+    // 404 兜底路由：同样不进入菜单
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      redirect: '/',
+      meta: { hidden: true, title: '404' },
     },
   ],
 })
