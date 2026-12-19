@@ -191,11 +191,15 @@ describe('App 导航菜单（Ant Design 版）', () => {
 
     expect(trigger.exists()).toBe(true)
     expect(sider.classes()).not.toContain('ant-layout-sider-collapsed')
+    // 展开时内容区需要为固定侧栏让出宽度
+    expect(wrapper.find('.app-main').classes()).not.toContain('is-collapsed')
 
     await trigger.trigger('click')
     expect(sider.classes()).toContain('ant-layout-sider-collapsed')
+    expect(wrapper.find('.app-main').classes()).toContain('is-collapsed')
 
     await trigger.trigger('click')
     expect(sider.classes()).not.toContain('ant-layout-sider-collapsed')
+    expect(wrapper.find('.app-main').classes()).not.toContain('is-collapsed')
   })
 })

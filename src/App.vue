@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import MenuItems from './components/nav/MenuItems.vue'
 
@@ -138,13 +138,30 @@ const selectedKeys = computed(() => {
 
 // ---------------- 响应式：窄屏收起侧栏 ----------------
 const collapsed = ref(false)
+// 是否处于窄屏：窄屏下侧栏改为覆盖式，内容区不再让出宽度
+const isMobile = ref(false)
+let wasMobile = false
 
 function syncCollapsedByWidth() {
-  if (typeof window !== 'undefined' && window.innerWidth < 992) {
+  if (typeof window === 'undefined') return
+  const mobile = window.innerWidth < 992
+  isMobile.value = mobile
+  // 只在「刚进入窄屏」时自动收起，避免用户手动展开后被反复压回
+  if (mobile && !wasMobile) {
     collapsed.value = true
   }
+  wasMobile = mobile
 }
+
 syncCollapsedByWidth()
+
+onMounted(() => {
+  window.addEventListener('resize', syncCollapsedByWidth)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', syncCollapsedByWidth)
+})
 
 // 路由变化时：自动展开所在分组，窄屏下收起侧栏
 watch(
@@ -168,6 +185,30 @@ watch(
     syncCollapsedByWidth()
   },
 )
+
+// ---------------- 内容区横向滚动 ----------------
+/**
+ * 原生 overflow-x: auto 已支持触控板横向手势、Shift + 滚轮与触摸滑动。
+ * 这里补充「普通鼠标滚轮 → 横向滚动」：仅在内容确实横向溢出、
+ * 且尚未滚到边界时接管；到达边界后不阻止默认行为，页面仍可正常纵向滚动。
+ */
+function onContentWheel(event) {
+  const el = event.currentTarget
+  if (!el || event.ctrlKey || event.metaKey) return
+
+  const maxScroll = el.scrollWidth - el.clientWidth
+  if (maxScroll <= 0) return // 没有横向溢出时保持原生滚动
+
+  // 触控板横向手势、Shift + 滚轮交给浏览器原生处理
+  if (Math.abs(event.deltaX) > Math.abs(event.deltaY) || event.shiftKey) return
+
+  const reachedStart = event.deltaY < 0 && el.scrollLeft <= 0
+  const reachedEnd = event.deltaY > 0 && el.scrollLeft >= maxScroll
+  if (reachedStart || reachedEnd) return
+
+  event.preventDefault()
+  el.scrollLeft = Math.max(0, Math.min(maxScroll, el.scrollLeft + event.deltaY))
+}
 </script>
 
 <template>
@@ -194,7 +235,7 @@ watch(
       </a-menu>
     </a-layout-sider>
 
-    <a-layout>
+    <a-layout class="app-main" :class="{ 'is-collapsed': collapsed || isMobile }">
       <a-layout-header class="app-header">
         <a-button
           type="text"
@@ -209,7 +250,10 @@ watch(
       </a-layout-header>
 
       <a-layout-content class="app-content">
-        <RouterView />
+        <!-- 横向滚动容器：只有内容超宽时才出现横向滚动条 -->
+        <div class="app-scroll" @wheel="onContentWheel">
+          <RouterView />
+        </div>
       </a-layout-content>
     </a-layout>
   </a-layout>
@@ -218,19 +262,55 @@ watch(
 <style scoped>
 .app-layout {
   min-height: 100vh;
+  background: #f5f5f5;
 }
 
+/* 竖屏全屏、独立滚动的侧边栏 */
 .app-sider {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 滚动到边界时不把滚动传递给页面主体 */
+  overscroll-behavior: contain;
+  z-index: 100;
   border-right: 1px solid #f0f0f0;
+  scrollbar-gutter: stable;
+}
+
+/* 内容区为固定侧栏让出宽度；窄屏下侧栏覆盖，不再让位 */
+.app-main {
+  margin-left: 248px;
+  min-width: 0;
+  min-height: 100vh;
+  transition: margin-left 0.2s;
+}
+
+.app-main.is-collapsed {
+  margin-left: 0;
+}
+
+/* 窄屏展开时以浮层形式覆盖内容 */
+@media (max-width: 991px) {
+  .app-sider:not(.ant-layout-sider-collapsed) {
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.12);
+  }
 }
 
 .app-brand {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 16px 24px;
   font-size: 15px;
   font-weight: 600;
   color: #1677ff;
   white-space: nowrap;
   overflow: hidden;
+  background: #fff;
 }
 
 .app-menu {
@@ -242,6 +322,10 @@ watch(
 }
 
 .app-header {
+  /* 吸附在视口顶部：页面滚动时导航栏不消失 */
+  position: sticky;
+  top: 0;
+  z-index: 90;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -256,6 +340,35 @@ watch(
 
 .app-content {
   padding: 24px;
+}
+
+/* 横向滚动容器：只在子元素超宽时出现滚动条，内边距由外层 .app-content 保持 */
+.app-scroll {
+  overflow-x: auto;
+  /* 横向滚动到边界时不传递滚动，避免带动页面 */
+  overscroll-behavior-x: contain;
+  /* Firefox 滚动条样式 */
+  scrollbar-width: thin;
+  scrollbar-color: #bfbfbf #f0f0f0;
+}
+
+/* WebKit 滚动条样式，与 Ant Design 风格保持一致 */
+.app-scroll::-webkit-scrollbar {
+  height: 8px;
+}
+
+.app-scroll::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 4px;
+}
+
+.app-scroll::-webkit-scrollbar-thumb {
+  background: #bfbfbf;
+  border-radius: 4px;
+}
+
+.app-scroll::-webkit-scrollbar-thumb:hover {
+  background: #8c8c8c;
 }
 
 @media (max-width: 575px) {

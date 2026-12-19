@@ -16,13 +16,13 @@
       </template>
     </a-alert>
 
-    <a-space wrap class="actions">
+    <div class="actions">
       <a-button @click="reverse">反转</a-button>
       <a-button @click="shuffle">打乱</a-button>
       <a-button @click="insertTop">顶部插入</a-button>
       <a-button @click="removeFirst">删除首项</a-button>
       <a-button @click="reset">重置</a-button>
-    </a-space>
+    </div>
 
     <a-list bordered>
       <!-- 关键：用稳定的 item.id 作为 key -->
@@ -83,6 +83,10 @@ function reset() {
   padding: 24px;
 }
 .actions {
+  /* 用块级 flex 承载按钮，避免 inline-flex 行内盒与下方列表边框重叠 */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 16px 0;
 }
 .tip {
