@@ -1,15 +1,12 @@
 <template>
-  <div class="about">
-    <h1>This is an about page</h1>
-  </div>
+  <a-card class="about" title="About">
+    <a-result status="info" title="This is an about page" sub-title="这是一个关于页面的示例。" />
+  </a-card>
 </template>
 
-<style>
-@media (min-width: 1024px) {
-  .about {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-  }
+<style scoped>
+.about {
+  max-width: 720px;
+  margin: 0 auto;
 }
 </style>

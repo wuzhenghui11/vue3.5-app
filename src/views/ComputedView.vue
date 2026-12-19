@@ -1,8 +1,10 @@
 <template>
-  <div>
-    {{ alwaysSmall }}
-    <button @click="alwaysSmall = 5">Set alwaysSmall to 5</button>
-  </div>
+  <a-card size="small" title="computed 的 get(previous) / set(newValue)">
+    <a-space>
+      <a-typography-text>{{ alwaysSmall }}</a-typography-text>
+      <a-button type="primary" @click="alwaysSmall = 5">Set alwaysSmall to 5</a-button>
+    </a-space>
+  </a-card>
 </template>
 
 <script setup>
@@ -20,6 +22,3 @@ const alwaysSmall = computed({
   }
 })
 </script>
-
-<style lang="scss" scoped>
-</style>

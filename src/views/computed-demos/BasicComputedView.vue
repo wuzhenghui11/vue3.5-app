@@ -1,46 +1,43 @@
 <template>
   <div class="demo">
-    <h2>Demo 1 · 基础 computed（派生值 + 缓存 + 惰性）</h2>
+    <a-typography-title :level="3">Demo 1 · 基础 computed（派生值 + 缓存 + 惰性）</a-typography-title>
 
-    <section class="block">
-      <h3>① 派生值：从 firstName / lastName 计算 fullName</h3>
-      <p>
-        firstName：
-        <input v-model="firstName" />
-      </p>
-      <p>
-        lastName：
-        <input v-model="lastName" />
-      </p>
-      <p>
+    <a-card title="① 派生值：从 firstName / lastName 计算 fullName" size="small" class="block">
+      <a-typography-paragraph>
+        firstName：<a-input v-model:value="firstName" class="field" />
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        lastName：<a-input v-model:value="lastName" class="field" />
+      </a-typography-paragraph>
+      <a-typography-paragraph>
         fullName（computed）：<b>{{ fullName }}</b>
-      </p>
-    </section>
+      </a-typography-paragraph>
+    </a-card>
 
-    <section class="block">
-      <h3>② 缓存：getter 只在依赖变化时重新执行</h3>
-      <p>count：{{ count }}，<button @click="count++">count +1</button></p>
-      <p>
-        下面多次读取 double（{{ double }} / {{ double }} / {{ double }}），
-        getter 实际只执行了 <b>{{ runCount }}</b> 次。
-      </p>
-      <p>
-        <button @click="triggerRead">再读取一次 double（不改变依赖）</button>
+    <a-card title="② 缓存：getter 只在依赖变化时重新执行" size="small" class="block">
+      <a-typography-paragraph>
+        count：<b>{{ count }}</b>，<a-button size="small" @click="count++">count +1</a-button>
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        下面多次读取 double（{{ double }} / {{ double }} / {{ double }}）， getter 实际只执行了
+        <b>{{ runCount }}</b> 次。
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        <a-button size="small" @click="triggerRead">再读取一次 double（不改变依赖）</a-button>
         读取后 getter 仍执行 <b>{{ runCount }}</b> 次（命中缓存）。
-      </p>
-    </section>
+      </a-typography-paragraph>
+    </a-card>
 
-    <section class="block">
-      <h3>③ 惰性：只有被访问时才计算</h3>
-      <p>
+    <a-card title="③ 惰性：只有被访问时才计算" size="small" class="block">
+      <a-typography-paragraph>
         <code>lazyValue</code> 依赖 count，但创建时<b>不会</b>立即执行 getter。
         当前是否已被访问：<b>{{ hasAccessed ? '是' : '否' }}</b>
-      </p>
-      <p>
-        <button @click="accessLazy">访问 lazyValue</button>
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        <a-button size="small" @click="accessLazy">访问 lazyValue</a-button>
         访问结果：<b>{{ hasAccessed ? lazyValue : '（未访问）' }}</b>
-      </p>
-    </section>
+      </a-typography-paragraph>
+    </a-card>
   </div>
 </template>
 
@@ -80,24 +77,16 @@ function accessLazy() {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
-  line-height: 1.8;
 }
 .demo .block {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  padding: 16px;
   margin-bottom: 16px;
 }
-.demo h3 {
-  margin: 0 0 8px;
+.demo .field {
+  width: 160px;
 }
-.demo input {
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-}
-.demo button {
-  padding: 4px 12px;
-  cursor: pointer;
+.demo code {
+  background: #f5f5f5;
+  padding: 1px 4px;
+  border-radius: 3px;
 }
 </style>

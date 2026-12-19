@@ -15,34 +15,15 @@ const note = ref(`我是「${props.item.name}」的备注`)
 </script>
 
 <template>
-  <div class="row">
-    <span class="id">#{{ item.id }}</span>
-    <span class="name">{{ item.name }}</span>
-    <input class="note" v-model="note" />
-  </div>
+  <a-space>
+    <a-tag>#{{ item.id }}</a-tag>
+    <a-typography-text strong>{{ item.name }}</a-typography-text>
+    <a-input v-model:value="note" class="note" />
+  </a-space>
 </template>
 
 <style scoped>
-.row {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 6px 0;
-  border-bottom: 1px dashed #eee;
-}
-.id {
-  color: #888;
-  font-size: 12px;
-  width: 36px;
-}
-.name {
-  font-weight: 600;
-  width: 48px;
-}
 .note {
-  flex: 1;
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  width: 240px;
 }
 </style>

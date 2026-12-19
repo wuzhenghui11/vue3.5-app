@@ -1,39 +1,43 @@
 <template>
   <div class="demo">
-    <h2>Demo · 列表渲染：就地更新策略（不写 :key）</h2>
+    <a-typography-title :level="3">Demo · 列表渲染：就地更新策略（不写 :key）</a-typography-title>
 
-    <p class="lead">
+    <a-typography-paragraph>
       下面的 <code>v-for</code> <b>故意没有写 :key</b>。此时 Vue 采用默认的
       <b>就地更新（in-place patch）</b>：按索引复用同位置的组件实例 / DOM 节点，
       只更新它们的数据（props），而<b>不移动</b>节点。
-    </p>
+    </a-typography-paragraph>
 
-    <p class="tip">
-      每行的「备注」输入框是 <code>DemoItem</code> 的<b>组件内部状态</b>。
-      点击「反转 / 打乱 / 顶部插入 / 删除首项」后观察：备注会停留在<b>原来的屏幕位置</b>，
-      不会跟着它所属的数据项一起移动 → 出现「备注张冠李戴」。
-    </p>
+    <a-alert type="warning" show-icon class="tip">
+      <template #message>
+        每行的「备注」输入框是 <code>DemoItem</code> 的<b>组件内部状态</b>。
+        点击「反转 / 打乱 / 顶部插入 / 删除首项」后观察：备注会停留在<b>原来的屏幕位置</b>，
+        不会跟着它所属的数据项一起移动 → 出现「备注张冠李戴」。
+      </template>
+    </a-alert>
 
-    <div class="actions">
-      <button @click="reverse">反转</button>
-      <button @click="shuffle">打乱</button>
-      <button @click="insertTop">顶部插入</button>
-      <button @click="removeFirst">删除首项</button>
-      <button @click="reset">重置</button>
-    </div>
+    <a-space wrap class="actions">
+      <a-button @click="reverse">反转</a-button>
+      <a-button @click="shuffle">打乱</a-button>
+      <a-button @click="insertTop">顶部插入</a-button>
+      <a-button @click="removeFirst">删除首项</a-button>
+      <a-button @click="reset">重置</a-button>
+    </a-space>
 
-    <ul class="list">
+    <a-list bordered>
       <!-- 关键：不写 :key，触发 Vue 默认的就地更新策略 -->
-      <!-- eslint-disable-next-line vue/require-v-for-key -->
-      <li v-for="item in items">
+      <!-- eslint-disable-next-line vue/require-v-for-key, vue/valid-v-for -->
+      <a-list-item v-for="item in items">
         <DemoItem :item="item" />
-      </li>
-    </ul>
+      </a-list-item>
+    </a-list>
 
-    <p class="current">当前数据顺序：{{ items.map((i) => i.name).join(' → ') }}</p>
-    <p class="compare">
+    <a-typography-paragraph type="secondary">
+      当前数据顺序：{{ items.map((i) => i.name).join(' → ') }}
+    </a-typography-paragraph>
+    <a-typography-paragraph>
       对比看：<RouterLink to="/list/keyed">加上 :key 的版本 →</RouterLink>
-    </p>
+    </a-typography-paragraph>
   </div>
 </template>
 
@@ -75,50 +79,17 @@ function reset() {
 
 <style scoped>
 .demo {
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 24px;
-  line-height: 1.8;
 }
-.demo h2 {
-  margin: 0 0 12px;
-}
-.demo .lead {
-  color: #333;
-}
-.demo .tip {
-  background: #fff8e6;
-  border: 1px solid #ffe0a0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  font-size: 13px;
-}
-.demo .actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
+.actions {
   margin: 16px 0;
 }
-.demo .actions button {
-  padding: 6px 14px;
-  cursor: pointer;
+.tip {
+  margin: 12px 0;
 }
-.demo .list {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 12px;
-  border: 1px solid #eee;
-  border-radius: 8px;
-  padding: 8px 12px;
-}
-.demo .current {
-  font-size: 13px;
-  color: #666;
-}
-.demo .compare {
-  font-size: 13px;
-}
-.demo code {
+code {
   background: #f5f5f5;
   padding: 1px 4px;
   border-radius: 3px;

@@ -1,12 +1,28 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
+import Antd from 'ant-design-vue'
 import App from '../App.vue'
 import router from '../router'
 
-const COLLAPSE_KEY = 'vue-app:menu-collapsed'
+const OPEN_KEYS_KEY = 'vue-app:menu-open-keys'
 
-/** 当前 Node / jsdom 环境下没有可用的 localStorage，这里注入一个内存实现 */
+/** jsdom 未实现 matchMedia，antd 部分响应式能力依赖它 */
+beforeAll(() => {
+  vi.stubGlobal('matchMedia', (query) => ({
+    matches: false,
+    media: query,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  }))
+  window.matchMedia = globalThis.matchMedia
+})
+
+/** 当前 Node / jsdom 环境下没有可用的 localStorage，注入内存实现 */
 function createStorage() {
   let store = {}
   return {
@@ -33,7 +49,7 @@ async function mountApp() {
 
   const wrapper = mount(App, {
     global: {
-      plugins: [router, createPinia()],
+      plugins: [Antd, router, createPinia()],
     },
   })
 
@@ -41,183 +57,145 @@ async function mountApp() {
   return wrapper
 }
 
-function menuHrefs(wrapper) {
-  return wrapper.findAll('a.menu-link').map((link) => link.attributes('href'))
+function uniqueHrefs(wrapper) {
+  return [...new Set(wrapper.findAll('.ant-menu-item a').map((a) => a.attributes('href')))]
 }
 
-function findNode(wrapper, path) {
-  return wrapper.find(`li.menu-node[data-path="${path}"]`)
+function findSubMenu(wrapper, text) {
+  return wrapper
+    .findAll('.ant-menu-submenu')
+    .find((sub) => sub.find('.ant-menu-submenu-title').text().includes(text))
 }
 
-function readStoredCollapsed() {
-  const raw = localStorage.getItem(COLLAPSE_KEY)
+function readStoredOpenKeys() {
+  const raw = localStorage.getItem(OPEN_KEYS_KEY)
   return raw ? JSON.parse(raw) : null
 }
 
 beforeEach(() => {
+  // matchMedia 在 jsdom 中缺失，且每个用例前都确保存在
+  vi.stubGlobal('matchMedia', (query) => ({
+    matches: false,
+    media: query,
+    addListener: () => {},
+    removeListener: () => {},
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  }))
+  window.matchMedia = globalThis.matchMedia
+
   vi.stubGlobal('localStorage', createStorage())
 })
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-
-describe('App 导航菜单', () => {
-  it('自动收集路由，并过滤隐藏路由和 404 路由', async () => {
+describe('App 导航菜单（Ant Design 版）', () => {
+  it('自动收集路由并过滤隐藏路由 / 404 路由', async () => {
     const wrapper = await mountApp()
-    const hrefs = menuHrefs(wrapper)
+    const hrefs = uniqueHrefs(wrapper)
 
-    // 至少包含首页和若干业务路由
-    expect(hrefs.length).toBeGreaterThan(0)
     expect(hrefs).toContain('/')
     expect(hrefs).toContain('/computed/basic')
     expect(hrefs).toContain('/event/key-aliases')
 
-    // 隐藏路由 / 404 通配路由不应出现在菜单里
     expect(hrefs).not.toContain('/hidden-demo')
     expect(hrefs.some((href) => href.includes('pathMatch'))).toBe(false)
   })
 
-  it('按路径层级生成嵌套的多级菜单', async () => {
+  it('按路径层级生成 a-sub-menu 嵌套菜单', async () => {
     const wrapper = await mountApp()
+    const computedMenu = findSubMenu(wrapper, 'Computed 总览')
 
-    const computedItem = wrapper
-      .findAll('li.menu-node')
-      .find(
-        (li) =>
-          li.find('a.menu-link').exists() &&
-          li.find('a.menu-link').attributes('href') === '/computed',
-      )
+    expect(computedMenu).toBeTruthy()
 
-    expect(computedItem).toBeTruthy()
-
-    const childHrefs = computedItem
-      .findAll('ul.menu-level a.menu-link')
-      .map((link) => link.attributes('href'))
+    const childHrefs = computedMenu
+      .findAll('.ant-menu-item a')
+      .map((a) => a.attributes('href'))
 
     expect(childHrefs).toContain('/computed/basic')
     expect(childHrefs).toContain('/computed/writable')
     expect(childHrefs).toContain('/computed/list')
   })
 
-  it('逐个点击菜单项都能切换路由并正确高亮', async () => {
+  it('逐个点击菜单项都能切换路由并高亮', async () => {
     const wrapper = await mountApp()
-    const hrefs = menuHrefs(wrapper)
+    const hrefs = uniqueHrefs(wrapper)
 
     expect(hrefs.length).toBeGreaterThan(1)
 
     for (const href of hrefs) {
       const link = wrapper
-        .findAll('a.menu-link')
+        .findAll('.ant-menu-item a')
         .find((item) => item.attributes('href') === href)
 
       expect(link, `找不到菜单项 ${href}`).toBeTruthy()
 
       await link.trigger('click')
 
-      // 懒加载路由的组件是异步加载的，用 waitFor 等待导航与渲染完成
       await vi.waitFor(
         () => {
           expect(router.currentRoute.value.path, `点击 ${href} 后路由不正确`).toBe(href)
 
-          const activeHrefs = wrapper
-            .findAll('a.menu-link.active')
+          const selectedHrefs = wrapper
+            .findAll('.ant-menu-item-selected a')
             .map((item) => item.attributes('href'))
 
-          expect(activeHrefs, `点击 ${href} 后高亮不正确`).toContain(href)
+          expect(selectedHrefs, `点击 ${href} 后高亮不正确`).toContain(href)
         },
         { timeout: 3000 },
       )
     }
   })
 
-  it('父级菜单默认展开，点击触发器可以折叠 / 展开', async () => {
+  it('分组菜单默认展开，点击标题可折叠 / 展开并记忆', async () => {
     const wrapper = await mountApp()
-    const node = findNode(wrapper, '/computed')
-
-    expect(node.exists()).toBe(true)
-
-    const collapse = node.find('.menu-collapse')
-    const caret = node.find('.menu-caret')
+    const computedMenu = findSubMenu(wrapper, 'Computed 总览')
 
     // 默认展开
-    expect(collapse.classes()).not.toContain('collapsed')
-    expect(caret.attributes('aria-expanded')).toBe('true')
+    expect(computedMenu.classes()).toContain('ant-menu-submenu-open')
+    expect(readStoredOpenKeys()).toContain('/computed')
 
     // 折叠
-    await caret.trigger('click')
-    expect(collapse.classes()).toContain('collapsed')
-    expect(caret.attributes('aria-expanded')).toBe('false')
+    await computedMenu.find('.ant-menu-submenu-title').trigger('click')
+    expect(computedMenu.classes()).not.toContain('ant-menu-submenu-open')
+    expect(readStoredOpenKeys()).not.toContain('/computed')
 
-    // 折叠操作不应触发路由跳转
-    expect(router.currentRoute.value.path).toBe('/')
+    // 重新挂载后保持折叠（记忆）
+    wrapper.unmount()
+    const wrapper2 = await mountApp()
+    expect(findSubMenu(wrapper2, 'Computed 总览').classes()).not.toContain(
+      'ant-menu-submenu-open',
+    )
 
     // 再次展开
-    await caret.trigger('click')
-    expect(collapse.classes()).not.toContain('collapsed')
-    expect(caret.attributes('aria-expanded')).toBe('true')
+    await findSubMenu(wrapper2, 'Computed 总览').find('.ant-menu-submenu-title').trigger('click')
+    expect(readStoredOpenKeys()).toContain('/computed')
   })
 
-  it('没有对应页面的分组（如 /event）点击标题即可折叠', async () => {
+  it('没有对应页面的分组（如 Event）点击标题只折叠、不跳转', async () => {
     const wrapper = await mountApp()
-    const node = findNode(wrapper, '/event')
+    const eventMenu = findSubMenu(wrapper, 'Event')
 
-    expect(node.exists()).toBe(true)
+    expect(eventMenu).toBeTruthy()
 
-    const header = node.find('button.menu-group-toggle')
-    expect(header.exists()).toBe(true)
+    await eventMenu.find('.ant-menu-submenu-title').trigger('click')
 
-    await header.trigger('click')
-
-    expect(node.find('.menu-collapse').classes()).toContain('collapsed')
+    expect(eventMenu.classes()).not.toContain('ant-menu-submenu-open')
     expect(router.currentRoute.value.path).toBe('/')
   })
 
-  it('折叠状态写入 localStorage，并在重新挂载后恢复', async () => {
+  it('侧栏可通过顶部按钮收起 / 展开（响应式）', async () => {
     const wrapper = await mountApp()
+    const sider = wrapper.find('.app-sider')
+    const trigger = wrapper.find('button.app-trigger')
 
-    await findNode(wrapper, '/computed').find('.menu-caret').trigger('click')
+    expect(trigger.exists()).toBe(true)
+    expect(sider.classes()).not.toContain('ant-layout-sider-collapsed')
 
-    expect(readStoredCollapsed()).toContain('/computed')
+    await trigger.trigger('click')
+    expect(sider.classes()).toContain('ant-layout-sider-collapsed')
 
-    // 模拟刷新：卸载后重新挂载
-    wrapper.unmount()
-
-    const wrapper2 = await mountApp()
-    const node = findNode(wrapper2, '/computed')
-
-    expect(node.find('.menu-collapse').classes()).toContain('collapsed')
-    expect(node.find('.menu-caret').attributes('aria-expanded')).toBe('false')
-
-    // 展开后同步更新本地记录
-    await node.find('.menu-caret').trigger('click')
-    expect(readStoredCollapsed()).not.toContain('/computed')
-  })
-
-  it('窄屏下侧边栏可通过开关按钮开合，切换路由后自动收起', async () => {
-    const wrapper = await mountApp()
-    const toggle = wrapper.find('button.app-menu-toggle')
-    const sidebar = wrapper.find('aside.app-sidebar')
-
-    expect(toggle.exists()).toBe(true)
-    expect(sidebar.classes()).not.toContain('open')
-
-    await toggle.trigger('click')
-    expect(sidebar.classes()).toContain('open')
-
-    // 点击菜单项跳转后，抽屉自动收起
-    const aboutLink = wrapper
-      .findAll('a.menu-link')
-      .find((link) => link.attributes('href') === '/about')
-
-    await aboutLink.trigger('click')
-
-    await vi.waitFor(
-      () => {
-        expect(router.currentRoute.value.path).toBe('/about')
-        expect(wrapper.find('aside.app-sidebar').classes()).not.toContain('open')
-      },
-      { timeout: 3000 },
-    )
+    await trigger.trigger('click')
+    expect(sider.classes()).not.toContain('ant-layout-sider-collapsed')
   })
 })

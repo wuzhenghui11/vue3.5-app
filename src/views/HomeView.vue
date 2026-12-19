@@ -1,5 +1,4 @@
 <script setup>
-// import TheWelcome from '../components/TheWelcome.vue'
 import LSlot from '@/components/learn/LSlot.vue';
 
 import { useCounterStore } from '@/stores/counter';
@@ -50,11 +49,25 @@ onMounted(() => {
 </script>
 
 <template>
-  <main>
-    <input v-focus v-model="value" />
-    <l-slot v-color v-slot="slotProps">{{ slotProps.text }}</l-slot>
-    <button @click="triggerSubscribe">触发 $subscribe</button>
-    <button @click="triggerOnAction">触发 $onAction</button>
-    <!-- <TheWelcome /> -->
-  </main>
+  <a-card title="Home" class="home">
+    <a-space direction="vertical" size="middle" class="home-body">
+      <a-input v-focus v-model:value="value" placeholder="自动聚焦的输入框" />
+      <l-slot v-color v-slot="slotProps">{{ slotProps.text }}</l-slot>
+      <a-space>
+        <a-button type="primary" @click="triggerSubscribe">触发 $subscribe</a-button>
+        <a-button @click="triggerOnAction">触发 $onAction</a-button>
+      </a-space>
+    </a-space>
+  </a-card>
 </template>
+
+<style scoped>
+.home {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.home-body {
+  width: 100%;
+}
+</style>

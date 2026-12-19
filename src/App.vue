@@ -1,14 +1,15 @@
 <script setup>
-import { computed, h, onUnmounted, ref } from 'vue'
-import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { RouterView, useRoute, useRouter } from 'vue-router'
+import MenuItems from './components/nav/MenuItems.vue'
 
 const route = useRoute()
 const router = useRouter()
 
-// ---------------- 菜单折叠配置 ----------------
-// 折叠状态持久化到 localStorage 使用的 key
-const COLLAPSE_STORAGE_KEY = 'vue-app:menu-collapsed'
-// 子菜单默认是否展开：true = 默认展开，false = 默认折叠
+// ---------------- 菜单配置 ----------------
+// 菜单展开状态持久化使用的 key
+const OPEN_KEYS_STORAGE_KEY = 'vue-app:menu-open-keys'
+// 分组菜单默认是否展开：true = 默认展开
 const DEFAULT_EXPANDED = true
 
 /** 把路径片段转成可读标题，如 key-aliases -> Key Aliases */
@@ -29,11 +30,7 @@ function isMenuRoute(record) {
   return true
 }
 
-/**
- * 把扁平的路由表按路径层级组装成菜单树。
- * 例如 /computed/basic 会自动挂到 /computed 节点下面，
- * 即使 /computed 本身没有对应路由，也会生成一个分组节点。
- */
+/** 把扁平路由表按路径层级组装成菜单树 */
 function buildMenuTree(records) {
   const tree = []
 
@@ -54,7 +51,6 @@ function buildMenuTree(records) {
       continue
     }
 
-    // 逐段下沉，按需创建分组节点
     let level = tree
     let current = null
     let accumulated = ''
@@ -69,7 +65,6 @@ function buildMenuTree(records) {
       level = current.children
     }
 
-    // 路径末尾的节点绑定真实路由信息
     current.route = record
     if (record.meta?.title) current.label = record.meta.title
   }
@@ -77,15 +72,11 @@ function buildMenuTree(records) {
   return tree
 }
 
-// 自动读取项目中已注册的所有路由
 const menuTree = buildMenuTree(router.getRoutes())
 
-// 当前访问路径，用于菜单高亮
 const activePath = computed(() => route.path)
 
-// ---------------- 折叠状态（含本地记忆） ----------------
-
-/** 收集所有「有子菜单」的分组路径 */
+// ---------------- 展开状态（含本地记忆） ----------------
 function collectGroupPaths(nodes, acc = []) {
   for (const node of nodes) {
     if (node.children.length > 0) {
@@ -96,10 +87,27 @@ function collectGroupPaths(nodes, acc = []) {
   return acc
 }
 
-/** 从 localStorage 读取折叠过的分组路径；没有记录时返回 null */
-function loadCollapsed() {
+const groupPaths = collectGroupPaths(menuTree)
+const groupPathSet = new Set(groupPaths)
+
+// 自身带页面的分组：选中时要落到「总览」子项上
+function flattenNodes(nodes, acc = []) {
+  for (const node of nodes) {
+    acc.push(node)
+    flattenNodes(node.children, acc)
+  }
+  return acc
+}
+
+const ownRouteGroupPaths = new Set(
+  flattenNodes(menuTree)
+    .filter((node) => node.route && node.children.length > 0)
+    .map((node) => node.path),
+)
+
+function loadOpenKeys() {
   try {
-    const raw = localStorage.getItem(COLLAPSE_STORAGE_KEY)
+    const raw = localStorage.getItem(OPEN_KEYS_STORAGE_KEY)
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (!Array.isArray(parsed)) return null
@@ -109,368 +117,150 @@ function loadCollapsed() {
   }
 }
 
-/** 把折叠状态写回 localStorage */
-function persistCollapsed(paths) {
+function persistOpenKeys(keys) {
   try {
-    localStorage.setItem(COLLAPSE_STORAGE_KEY, JSON.stringify(paths))
+    localStorage.setItem(OPEN_KEYS_STORAGE_KEY, JSON.stringify(keys))
   } catch {
-    // 隐私模式等场景下写入可能失败，忽略即可，不影响交互
+    // 隐私模式等场景写入失败时忽略，不影响交互
   }
 }
 
-// 已有记忆优先，其次使用默认配置
-const collapsed = ref(
-  loadCollapsed() ?? (DEFAULT_EXPANDED ? [] : collectGroupPaths(menuTree)),
-)
+const openKeys = ref(loadOpenKeys() ?? (DEFAULT_EXPANDED ? groupPaths : []))
 
-/** 切换某个分组菜单的折叠状态 */
-function toggleGroup(path) {
-  collapsed.value = collapsed.value.includes(path)
-    ? collapsed.value.filter((item) => item !== path)
-    : [...collapsed.value, path]
+// 初始化时也写入一次，保证「默认展开」同样被记忆
+watch(openKeys, (keys) => persistOpenKeys(keys), { deep: true, immediate: true })
 
-  persistCollapsed(collapsed.value)
-}
-
-// ---------------- 响应式：窄屏抽屉式侧边栏 ----------------
-const menuOpen = ref(false)
-
-// 切换路由后自动收起抽屉，避免遮挡内容
-const removeAfterEach = router.afterEach(() => {
-  menuOpen.value = false
+// 选中项：分组自身有页面时，映射到对应的「总览」子项
+const selectedKeys = computed(() => {
+  const path = activePath.value
+  return [ownRouteGroupPaths.has(path) ? `${path}__self` : path]
 })
-onUnmounted(removeAfterEach)
 
-/**
- * 递归渲染多级菜单。
- * 用渲染函数实现组件自引用，从而支持任意层级的嵌套路由。
- */
-const MenuLevel = {
-  name: 'MenuLevel',
-  props: {
-    nodes: { type: Array, required: true },
-    activePath: { type: String, required: true },
-    collapsed: { type: Array, required: true },
-    toggle: { type: Function, required: true },
-  },
-  setup(props) {
-    const isActive = (node) => {
-      // 有子菜单的分组节点用前缀匹配，叶子节点要求完全一致
-      if (node.children.length > 0) {
-        return props.activePath === node.path || props.activePath.startsWith(`${node.path}/`)
+// ---------------- 响应式：窄屏收起侧栏 ----------------
+const collapsed = ref(false)
+
+function syncCollapsedByWidth() {
+  if (typeof window !== 'undefined' && window.innerWidth < 992) {
+    collapsed.value = true
+  }
+}
+syncCollapsedByWidth()
+
+// 路由变化时：自动展开所在分组，窄屏下收起侧栏
+watch(
+  () => route.path,
+  (path) => {
+    const segments = path.split('/').filter(Boolean)
+    let accumulated = ''
+    const ancestors = []
+    for (const segment of segments) {
+      accumulated += `/${segment}`
+      if (accumulated !== path && groupPathSet.has(accumulated)) {
+        ancestors.push(accumulated)
       }
-      return props.activePath === node.path
     }
 
-    return () =>
-      h(
-        'ul',
-        { class: 'menu-level' },
-        props.nodes.map((node) => {
-          const active = isActive(node)
-          const hasChildren = node.children.length > 0
-          const isCollapsed = hasChildren && props.collapsed.includes(node.path)
+    const missing = ancestors.filter((key) => !openKeys.value.includes(key))
+    if (missing.length > 0) {
+      openKeys.value = [...openKeys.value, ...missing]
+    }
 
-          // 主入口：有路由时是链接，仅作分组时是切换按钮
-          const main = node.route
-            ? h(
-                RouterLink,
-                { to: node.path, class: ['menu-link', { active, group: hasChildren }] },
-                () => node.label,
-              )
-            : h(
-                'button',
-                {
-                  type: 'button',
-                  class: ['menu-link', 'menu-group-toggle', { active }],
-                  'aria-expanded': String(!isCollapsed),
-                  onClick: () => props.toggle(node.path),
-                },
-                node.label,
-              )
-
-          // 折叠触发器
-          const caret = hasChildren
-            ? h(
-                'button',
-                {
-                  type: 'button',
-                  class: ['menu-caret', { collapsed: isCollapsed }],
-                  'aria-expanded': String(!isCollapsed),
-                  'aria-label': `${isCollapsed ? '展开' : '折叠'}：${node.label}`,
-                  onClick: (event) => {
-                    // 仅切换折叠，不触发路由跳转
-                    event.preventDefault()
-                    event.stopPropagation()
-                    props.toggle(node.path)
-                  },
-                },
-                '▾',
-              )
-            : null
-
-          // 子菜单：用 grid 行高过渡实现平滑折叠动画（250ms）
-          const children = hasChildren
-            ? h('div', { class: ['menu-collapse', { collapsed: isCollapsed }] }, [
-                h('div', { class: 'menu-collapse-inner' }, [
-                  h(MenuLevel, {
-                    nodes: node.children,
-                    activePath: props.activePath,
-                    collapsed: props.collapsed,
-                    toggle: props.toggle,
-                  }),
-                ]),
-              ])
-            : null
-
-          return h(
-            'li',
-            { key: node.path, class: 'menu-node', 'data-path': node.path },
-            [h('div', { class: 'menu-item' }, [main, caret]), children],
-          )
-        }),
-      )
+    syncCollapsedByWidth()
   },
-}
+)
 </script>
 
 <template>
-  <div class="app-layout">
-    <button
-      class="app-menu-toggle"
-      type="button"
-      aria-label="打开 / 关闭菜单"
-      :aria-expanded="String(menuOpen)"
-      @click="menuOpen = !menuOpen"
+  <a-layout class="app-layout">
+    <a-layout-sider
+      v-model:collapsed="collapsed"
+      :trigger="null"
+      collapsible
+      :width="248"
+      :collapsed-width="0"
+      theme="light"
+      class="app-sider"
     >
-      ☰
-    </button>
-
-    <aside class="app-sidebar" :class="{ open: menuOpen }">
       <div class="app-brand">Vue 3.5 Demo</div>
-      <nav class="app-menu">
-        <MenuLevel
-          :nodes="menuTree"
-          :active-path="activePath"
-          :collapsed="collapsed"
-          :toggle="toggleGroup"
-        />
-      </nav>
-    </aside>
 
-    <main class="app-content">
-      <RouterView />
-    </main>
-  </div>
+      <a-menu
+        v-model:openKeys="openKeys"
+        :selected-keys="selectedKeys"
+        mode="inline"
+        theme="light"
+        class="app-menu"
+      >
+        <MenuItems :nodes="menuTree" />
+      </a-menu>
+    </a-layout-sider>
+
+    <a-layout>
+      <a-layout-header class="app-header">
+        <a-button
+          type="text"
+          class="app-trigger"
+          aria-label="打开 / 关闭菜单"
+          :aria-expanded="String(!collapsed)"
+          @click="collapsed = !collapsed"
+        >
+          ☰
+        </a-button>
+        <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
+      </a-layout-header>
+
+      <a-layout-content class="app-content">
+        <RouterView />
+      </a-layout-content>
+    </a-layout>
+  </a-layout>
 </template>
 
-<style>
-/* 根布局：左侧固定宽度菜单 + 右侧内容区 */
+<style scoped>
 .app-layout {
-  display: flex;
   min-height: 100vh;
 }
 
-.app-sidebar {
-  flex: none;
-  width: 240px;
-  box-sizing: border-box;
-  height: 100vh;
-  position: sticky;
-  top: 0;
-  overflow-y: auto;
-  padding: 16px 12px;
-  background: #fafafa;
-  border-right: 1px solid #ececec;
+.app-sider {
+  border-right: 1px solid #f0f0f0;
 }
 
 .app-brand {
-  padding: 0 10px 14px;
+  padding: 16px 24px;
   font-size: 15px;
-  font-weight: 700;
-  color: #1d7a46;
-  letter-spacing: 0.5px;
+  font-weight: 600;
+  color: #1677ff;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.app-menu {
+  border-inline-end: none;
+}
+
+.app-menu :deep(a) {
+  color: inherit;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  background: #fff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.app-trigger {
+  font-size: 16px;
 }
 
 .app-content {
-  flex: 1;
-  min-width: 0;
+  padding: 24px;
 }
 
-/* 窄屏下的菜单开关，桌面端隐藏 */
-.app-menu-toggle {
-  display: none;
-}
-
-/* ---------- 菜单 ---------- */
-.app-menu .menu-level {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* 菜单行：主入口 + 折叠触发器 */
-.app-menu .menu-item {
-  display: flex;
-  align-items: center;
-}
-
-.app-menu .menu-link {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  padding: 7px 10px;
-  margin: 1px 0;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  font-family: inherit;
-  font-size: 14px;
-  line-height: 1.4;
-  text-align: left;
-  color: #333;
-  text-decoration: none;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.app-menu .menu-link:hover {
-  background: #eef6f1;
-  color: #1d7a46;
-}
-
-/* 分组标题（没有对应页面，仅作为层级标题，点击可折叠） */
-.app-menu .menu-group-toggle {
-  padding-top: 10px;
-  padding-bottom: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #999;
-  letter-spacing: 0.5px;
-}
-
-/* 折叠触发器 */
-.app-menu .menu-caret {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin-left: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: #999;
-  font-size: 12px;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    transform 0.25s ease,
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.app-menu .menu-caret:hover {
-  background: #eef6f1;
-  color: #1d7a46;
-}
-
-/* 折叠时箭头转向右侧 */
-.app-menu .menu-caret.collapsed {
-  transform: rotate(-90deg);
-}
-
-.app-menu .menu-link:focus-visible,
-.app-menu .menu-caret:focus-visible {
-  outline: 2px solid #42b883;
-  outline-offset: 1px;
-}
-
-/* ---------- 折叠动画：250ms，grid 行高过渡 ---------- */
-.app-menu .menu-collapse {
-  display: grid;
-  grid-template-rows: 1fr;
-  transition: grid-template-rows 250ms ease;
-}
-
-.app-menu .menu-collapse.collapsed {
-  grid-template-rows: 0fr;
-}
-
-.app-menu .menu-collapse-inner {
-  overflow: hidden;
-  min-height: 0;
-  /* 子级缩进 + 辅助竖线，形成层级感 */
-  margin: 2px 0 2px 8px;
-  padding-left: 12px;
-  border-left: 1px dashed #e0e0e0;
-}
-
-/* 当前路由高亮 */
-.app-menu .menu-link.active {
-  background: #42b883;
-  color: #fff;
-  font-weight: 600;
-}
-
-/* 同时是分组父级时，用浅色高亮，避免和叶子项抢视觉焦点 */
-.app-menu .menu-link.group.active {
-  background: #eaf7ee;
-  color: #1d7a46;
-}
-
-/* 无路由的分组标题命中当前路径时只变色 */
-.app-menu .menu-group-toggle.active {
-  background: transparent;
-  color: #1d7a46;
-}
-
-/* ---------- 响应式：窄屏改为抽屉式侧边栏 ---------- */
-@media (max-width: 768px) {
-  .app-layout {
-    display: block;
-  }
-
-  .app-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    z-index: 20;
-    width: 240px;
-    transform: translateX(-100%);
-    transition: transform 0.25s ease;
-    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.08);
-  }
-
-  .app-sidebar.open {
-    transform: translateX(0);
-  }
-
-  .app-menu-toggle {
-    position: fixed;
-    top: 12px;
-    left: 12px;
-    z-index: 21;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    background: #fff;
-    color: #333;
-    font-size: 16px;
-    line-height: 1;
-    cursor: pointer;
-  }
-
+@media (max-width: 575px) {
   .app-content {
-    padding-top: 56px;
+    padding: 16px;
   }
 }
 </style>

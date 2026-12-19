@@ -1,53 +1,76 @@
 <template>
   <div class="demo">
-    <h2>Demo 5 · computed 处理列表：过滤 / 排序 / 统计（多步管道）</h2>
+    <a-typography-title :level="3">
+      Demo 5 · computed 处理列表：过滤 / 排序 / 统计（多步管道）
+    </a-typography-title>
 
-    <section class="block">
-      <h3>数据源</h3>
-      <p>
-        关键字：
-        <input v-model="keyword" placeholder="搜索标题" />
-        状态：
-        <select v-model="filter">
-          <option value="all">全部</option>
-          <option value="active">未完成</option>
-          <option value="done">已完成</option>
-        </select>
-        排序：
-        <select v-model="sortBy">
-          <option value="default">默认</option>
-          <option value="title">按标题</option>
-          <option value="priority">按优先级</option>
-        </select>
-      </p>
-      <p>
-        新增：
-        <input v-model="newTitle" @keyup.enter="addTodo" placeholder="回车添加" />
-        <button @click="addTodo">添加</button>
-      </p>
-    </section>
+    <a-card title="数据源" size="small" class="block">
+      <a-space wrap>
+        <span>
+          关键字：
+          <a-input v-model:value="keyword" placeholder="搜索标题" class="field" />
+        </span>
+        <span>
+          状态：
+          <a-select v-model:value="filter" class="field">
+            <a-select-option value="all">全部</a-select-option>
+            <a-select-option value="active">未完成</a-select-option>
+            <a-select-option value="done">已完成</a-select-option>
+          </a-select>
+        </span>
+        <span>
+          排序：
+          <a-select v-model:value="sortBy" class="field">
+            <a-select-option value="default">默认</a-select-option>
+            <a-select-option value="title">按标题</a-select-option>
+            <a-select-option value="priority">按优先级</a-select-option>
+          </a-select>
+        </span>
+      </a-space>
+      <a-space wrap class="add">
+        <span>
+          新增：
+          <a-input
+            v-model:value="newTitle"
+            placeholder="回车添加"
+            class="field"
+            @keyup.enter="addTodo"
+          />
+        </span>
+        <a-button type="primary" size="small" @click="addTodo">添加</a-button>
+      </a-space>
+    </a-card>
 
-    <section class="block">
-      <h3>派生结果（全部由 computed 自动联动）</h3>
-      <p>
-        共 {{ total }} 条，匹配 {{ filteredTodos.length }} 条，
-        其中已完成 <b>{{ stats.done }}</b> / 未完成 <b>{{ stats.active }}</b>，
-        完成率 <b>{{ stats.rate }}%</b>。
-      </p>
-      <ul>
-        <li v-for="t in visibleTodos" :key="t.id">
-          <label>
-            <input type="checkbox" :checked="t.done" @change="toggle(t)" />
-            <span :class="{ done: t.done }">[{{ t.priority }}] {{ t.title }}</span>
-          </label>
-          <button class="del" @click="remove(t.id)">删除</button>
-        </li>
-        <li v-if="visibleTodos.length === 0" class="empty">（无匹配项）</li>
-      </ul>
-    </section>
+    <a-card title="派生结果（全部由 computed 自动联动）" size="small" class="block">
+      <a-descriptions size="small" :column="4" bordered>
+        <a-descriptions-item label="总数">{{ total }}</a-descriptions-item>
+        <a-descriptions-item label="匹配">{{ filteredTodos.length }}</a-descriptions-item>
+        <a-descriptions-item label="已完成">{{ stats.done }}</a-descriptions-item>
+        <a-descriptions-item label="未完成">{{ stats.active }}</a-descriptions-item>
+        <a-descriptions-item label="完成率">{{ stats.rate }}%</a-descriptions-item>
+      </a-descriptions>
 
-    <section class="block">
-      <h3>依赖关系</h3>
+      <a-list size="small" bordered :data-source="visibleTodos" class="todo-list">
+        <template #renderItem="{ item }">
+          <a-list-item>
+            <a-space>
+              <a-checkbox :checked="item.done" @change="toggle(item)" />
+              <a-typography-text :delete="item.done">
+                [{{ item.priority }}] {{ item.title }}
+              </a-typography-text>
+            </a-space>
+            <template #actions>
+              <a-button type="link" danger size="small" @click="remove(item.id)">删除</a-button>
+            </template>
+          </a-list-item>
+        </template>
+      </a-list>
+      <a-typography-text v-if="visibleTodos.length === 0" type="secondary">
+        （无匹配项）
+      </a-typography-text>
+    </a-card>
+
+    <a-card title="依赖关系" size="small" class="block">
       <pre class="code">todos ─┬─> filteredTodos（按关键字 + 状态过滤）
        │        │
        │        └─> visibleTodos（在 filteredTodos 基础上排序）
@@ -55,11 +78,13 @@
        └─> stats（总数 / 完成数 / 完成率）
 
 keyword / filter / sortBy 也作为依赖参与对应环节</pre>
-      <p class="tip">
-        任意输入变化只会重算受影响的 computed：例如只改排序，
-        <code>filteredTodos</code> 命中缓存不重算，只重算 <code>visibleTodos</code>。
-      </p>
-    </section>
+      <a-alert type="info" show-icon class="note">
+        <template #message>
+          任意输入变化只会重算受影响的 computed：例如只改排序，
+          <code>filteredTodos</code> 命中缓存不重算，只重算 <code>visibleTodos</code>。
+        </template>
+      </a-alert>
+    </a-card>
   </div>
 </template>
 
@@ -131,48 +156,21 @@ function remove(id) {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
-  line-height: 1.8;
 }
 .demo .block {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  padding: 16px;
   margin-bottom: 16px;
 }
-.demo h3 {
-  margin: 0 0 8px;
+.demo .field {
+  width: 160px;
 }
-.demo input,
-.demo select,
-.demo button {
-  padding: 4px 8px;
+.demo .add {
+  margin-top: 12px;
 }
-.demo ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
+.demo .todo-list {
+  margin-top: 12px;
 }
-.demo li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px 0;
-  border-bottom: 1px dashed #eee;
-}
-.demo li .done {
-  text-decoration: line-through;
-  color: #999;
-}
-.demo li .del {
-  border: none;
-  background: transparent;
-  color: #c00;
-  cursor: pointer;
-}
-.demo li .empty {
-  justify-content: center;
-  color: #999;
-  border-bottom: none;
+.demo .note {
+  margin-top: 12px;
 }
 .demo .code {
   background: #f5f5f5;
@@ -180,10 +178,7 @@ function remove(id) {
   border-radius: 6px;
   font-size: 13px;
   overflow-x: auto;
-}
-.demo .tip {
-  color: #888;
-  font-size: 13px;
+  margin: 0;
 }
 .demo code {
   background: #f5f5f5;

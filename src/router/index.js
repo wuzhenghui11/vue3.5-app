@@ -82,6 +82,30 @@ const router = createRouter({
       component: () => import('../views/event-demos/KeyAliasesView.vue'),
       meta: { title: '按键别名' },
     },
+    {
+      path: '/form/basic',
+      name: 'form-basic',
+      component: () => import('../views/form-demos/BasicFormBinding.vue'),
+      meta: { title: '基础表单绑定' },
+    },
+    {
+      path: '/form/dynamic',
+      name: 'form-dynamic',
+      component: () => import('../views/form-demos/DynamicValueBinding.vue'),
+      meta: { title: '动态值绑定' },
+    },
+    {
+      path: '/form/complex',
+      name: 'form-complex',
+      component: () => import('../views/form-demos/ComplexValueBinding.vue'),
+      meta: { title: '复杂值绑定' },
+    },
+    {
+      path: '/watch/effect-async',
+      name: 'watch-effect-async',
+      component: () => import('../views/watch-demos/WatchEffectAsyncView.vue'),
+      meta: { title: 'watchEffect 异步依赖' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',

@@ -1,50 +1,51 @@
 <template>
   <div class="demo">
-    <h2>Demo 2 · 可写 computed（get / set）</h2>
+    <a-typography-title :level="3">Demo 2 · 可写 computed（get / set）</a-typography-title>
 
-    <section class="block">
-      <h3>① 双向绑定 fullName，set 时拆分回 firstName / lastName</h3>
-      <p>
+    <a-card title="① 双向绑定 fullName，set 时拆分回 firstName / lastName" size="small" class="block">
+      <a-typography-paragraph>
         fullName（v-model 绑定 computed）：
-        <input v-model="fullName" />
-      </p>
-      <p>底层 firstName：<b>{{ firstName }}</b>，lastName：<b>{{ lastName }}</b></p>
-      <p class="tip">
-        直接修改 input → 触发 computed 的 set → set 内把字符串按空格拆分成两个 ref。
-      </p>
-    </section>
+        <a-input v-model:value="fullName" class="field" />
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        底层 firstName：<b>{{ firstName }}</b>，lastName：<b>{{ lastName }}</b>
+      </a-typography-paragraph>
+      <a-alert
+        type="info"
+        show-icon
+        message="直接修改 input → 触发 computed 的 set → set 内把字符串按空格拆分成两个 ref。"
+      />
+    </a-card>
 
-    <section class="block">
-      <h3>② set 做数据校验 / 归一化</h3>
-      <p>
+    <a-card title="② set 做数据校验 / 归一化" size="small" class="block">
+      <a-typography-paragraph>
         温度（摄氏度，输入会被 clamp 到 -50 ~ 50）：
-        <input type="number" v-model.number="celsius" />
-      </p>
-      <p>显示为华氏度（computed）：<b>{{ fahrenheit }}</b></p>
-      <p>
+        <a-input-number v-model:value="celsius" />
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        显示为华氏度（computed）：<b>{{ fahrenheit }}</b>
+      </a-typography-paragraph>
+      <a-typography-paragraph>
         反向：输入华氏度
-        <input type="number" v-model.number="fahrenheitInput" />
+        <a-input-number v-model:value="fahrenheitInput" />
         → 写入 computed 触发 set，换算并 clamp 后写回 celsius。
-      </p>
-    </section>
+      </a-typography-paragraph>
+    </a-card>
 
-    <section class="block">
-      <h3>③ 用 set 实现“受控”开关</h3>
-      <p>
-        <label>
-          <input type="checkbox" v-model="agree" />
+    <a-card title="③ 用 set 实现“受控”开关" size="small" class="block">
+      <a-typography-paragraph>
+        <a-checkbox v-model:checked="agree">
           我已阅读并同意协议（同意后才能开启高级功能）
-        </label>
-      </p>
-      <p>
-        <label>
-          <input type="checkbox" v-model="advancedEnabled" />
-          开启高级功能
-        </label>
+        </a-checkbox>
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        <a-checkbox v-model:checked="advancedEnabled">开启高级功能</a-checkbox>
         （未同意时勾选会被 set 拒绝，保持 false）
-      </p>
-      <p>当前 advancedEnabled 实际值：<b>{{ advancedEnabled }}</b></p>
-    </section>
+      </a-typography-paragraph>
+      <a-typography-paragraph>
+        当前 advancedEnabled 实际值：<b>{{ advancedEnabled }}</b>
+      </a-typography-paragraph>
+    </a-card>
   </div>
 </template>
 
@@ -103,24 +104,11 @@ const advancedEnabled = computed({
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
-  line-height: 1.8;
 }
 .demo .block {
-  border: 1px solid #eee;
-  border-radius: 8px;
-  padding: 16px;
   margin-bottom: 16px;
 }
-.demo h3 {
-  margin: 0 0 8px;
-}
-.demo input {
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
-}
-.demo .tip {
-  color: #888;
-  font-size: 13px;
+.demo .field {
+  width: 200px;
 }
 </style>

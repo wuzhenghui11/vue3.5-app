@@ -3,6 +3,8 @@ import './assets/main.css'
 import { createApp, ref } from 'vue'
 import { createPinia } from 'pinia'
 
+import Antd from 'ant-design-vue'
+
 import App from './App.vue'
 import router from './router'
 
@@ -32,5 +34,7 @@ pinia.use(AddStoreProps)
 
 app.use(pinia)
 app.use(router)
+// 全量注册 ant-design-vue；v4 使用 CSS-in-JS 运行时注入样式，无需单独引入 css
+app.use(Antd)
 
 app.mount('#app')
