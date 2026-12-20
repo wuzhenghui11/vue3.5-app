@@ -13,6 +13,7 @@
           <a-tooltip
             :title="tooltip ? node.label : ''"
             placement="right"
+            overlay-class-name="menu-tooltip"
             :mouse-enter-delay="0"
           >
             <span class="menu-title-wrap">
@@ -29,6 +30,7 @@
           <a-tooltip
             :title="tooltip ? `总览 · ${node.label}` : ''"
             placement="right"
+            overlay-class-name="menu-tooltip"
             :mouse-enter-delay="0.15"
           >
             <RouterLink :to="node.path">总览 · {{ node.label }}</RouterLink>
@@ -45,6 +47,7 @@
         <a-tooltip
           :title="tooltip ? node.label : ''"
           placement="right"
+          overlay-class-name="menu-tooltip"
           :mouse-enter-delay="0.15"
         >
           <RouterLink :to="node.path">{{ node.label }}</RouterLink>
@@ -78,5 +81,22 @@ defineProps({
   display: flex;
   align-items: center;
   width: 100%;
+}
+</style>
+
+<style>
+/*
+ * 菜单 tooltip 统一配色：纯白背景 + 纯黑文字。
+ * 浮层挂在 body 上，必须使用非 scoped 样式才能命中；
+ * 仅覆盖颜色相关属性，padding、圆角、箭头位置、动画与层级均保持 antd 默认。
+ */
+.menu-tooltip .ant-tooltip-inner {
+  color: #000;
+  background-color: #fff;
+}
+
+/* 箭头与气泡同色，避免出现深色三角 */
+.menu-tooltip .ant-tooltip-arrow::before {
+  background: #fff;
 }
 </style>
