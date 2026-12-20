@@ -140,12 +140,15 @@ const selectedKeys = computed(() => {
 const collapsed = ref(false)
 // 是否处于窄屏：窄屏下侧栏改为覆盖式，内容区不再让出宽度
 const isMobile = ref(false)
+// 面包屑折叠使用更小的断点，避免普通桌面窗口（如 800px）丢失中间层级
+const isNarrowScreen = ref(false)
 let wasMobile = false
 
 function syncCollapsedByWidth() {
   if (typeof window === 'undefined') return
   const mobile = window.innerWidth < 992
   isMobile.value = mobile
+  isNarrowScreen.value = window.innerWidth < 768
   // 只在「刚进入窄屏」时自动收起，避免用户手动展开后被反复压回
   if (mobile && !wasMobile) {
     collapsed.value = true
@@ -161,6 +164,50 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('resize', syncCollapsedByWidth)
+})
+
+// ---------------- 面包屑 ----------------
+// 复用菜单树中的节点标题（分组的 label、页面的 meta.title）
+const menuNodeMap = new Map(flattenNodes(menuTree).map((node) => [node.path, node]))
+
+const breadcrumbs = computed(() => {
+  const currentPath = route.path
+
+  // 首页只有一级
+  if (currentPath === '/') {
+    return [{ path: '/', title: route.meta?.title || '首页', clickable: false }]
+  }
+
+  const crumbs = [{ path: '/', title: '首页', clickable: true }]
+  const segments = currentPath.split('/').filter(Boolean)
+  let accumulated = ''
+
+  segments.forEach((segment, index) => {
+    accumulated += `/${segment}`
+    const isLast = index === segments.length - 1
+    // 用 resolve 判断该层级是否真的有页面（如 /list 这种纯分组没有页面）
+    const resolved = router.resolve(accumulated)
+    const known = resolved.matched.length > 0 && resolved.name !== 'not-found'
+    const node = menuNodeMap.get(accumulated)
+
+    const title = isLast
+      ? route.meta?.title || node?.label || prettify(segment)
+      : node?.label || resolved.meta?.title || prettify(segment)
+
+    crumbs.push({
+      path: accumulated,
+      title,
+      // 最后一级不可点击；没有实际页面的分组也不可点击
+      clickable: known && !isLast,
+    })
+  })
+
+  // 窄屏只保留「首页 + 当前页」，省略中间层级，避免挤压换行
+  if (isNarrowScreen.value && crumbs.length > 2) {
+    return [crumbs[0], crumbs[crumbs.length - 1]]
+  }
+
+  return crumbs
 })
 
 // 路由变化时：自动展开所在分组，窄屏下收起侧栏
@@ -244,10 +291,29 @@ function onContentWheel(event) {
           :aria-expanded="String(!collapsed)"
           @click="collapsed = !collapsed"
         >
-          ☰
+          <span class="trigger-icon" aria-hidden="true">☰</span>
         </a-button>
         <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
       </a-layout-header>
+
+      <!-- 面包屑：根据当前路由层级自动生成（a-breadcrumb 根元素自带 nav 语义） -->
+      <div class="app-breadcrumb-bar">
+        <a-breadcrumb separator="›" aria-label="面包屑导航">
+          <a-breadcrumb-item v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
+            <RouterLink v-if="crumb.clickable" :to="crumb.path" class="crumb-link">
+              {{ crumb.title }}
+            </RouterLink>
+            <span
+              v-else
+              class="crumb-text"
+              :class="{ 'crumb-current': index === breadcrumbs.length - 1 }"
+              :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
+            >
+              {{ crumb.title }}
+            </span>
+          </a-breadcrumb-item>
+        </a-breadcrumb>
+      </div>
 
       <a-layout-content class="app-content">
         <!-- 横向滚动容器：只有内容超宽时才出现横向滚动条 -->
@@ -300,6 +366,51 @@ function onContentWheel(event) {
   }
 }
 
+/* 面包屑：不改变原有内容区内边距，仅在其上方占一条窄栏 */
+.app-breadcrumb-bar {
+  padding: 12px 24px 0;
+  overflow: hidden;
+}
+
+.app-breadcrumb-bar :deep(.ant-breadcrumb) {
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-breadcrumb-bar :deep(.ant-breadcrumb-separator) {
+  color: #bfbfbf;
+}
+
+.crumb-link {
+  color: #1677ff;
+}
+
+.crumb-link:hover {
+  color: #4096ff;
+}
+
+.crumb-text {
+  color: #595959;
+}
+
+/* 最后一级：当前页面，弱化且不可点击 */
+.crumb-current {
+  color: #8c8c8c;
+  cursor: default;
+}
+
+@media (max-width: 575px) {
+  .app-breadcrumb-bar {
+    padding: 8px 16px 0;
+  }
+
+  .app-breadcrumb-bar :deep(.ant-breadcrumb) {
+    font-size: 13px;
+  }
+}
+
 .app-brand {
   position: sticky;
   top: 0;
@@ -335,7 +446,22 @@ function onContentWheel(event) {
 }
 
 .app-trigger {
+  /* 用 flex 居中替代基线对齐，消除图标上下偏移 */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 16px;
+}
+
+/* 图标使用固定 1em 方块并去掉行高影响，保证在按钮内容区垂直居中 */
+.trigger-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+  vertical-align: middle;
 }
 
 .app-content {

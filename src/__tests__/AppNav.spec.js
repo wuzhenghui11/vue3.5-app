@@ -202,4 +202,56 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(sider.classes()).not.toContain('ant-layout-sider-collapsed')
     expect(wrapper.find('.app-main').classes()).not.toContain('is-collapsed')
   })
+
+  it('面包屑按路由层级生成，最后一级不可点击且带 aria-current', async () => {
+    const wrapper = await mountApp()
+
+    await router.push('/computed/param')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/computed/param')
+    })
+
+    const crumbs = wrapper.findAll('.app-breadcrumb-bar .ant-breadcrumb li')
+    // li 内包含分隔符文本，这里去掉后再比较标题
+    expect(crumbs.map((item) => item.text().replace(/›/g, '').trim())).toEqual([
+      '首页',
+      'Computed 总览',
+      '参数化 computed',
+    ])
+
+    // 最后一级：不可点击的 span，并标记 aria-current="page"
+    const last = crumbs[crumbs.length - 1]
+    expect(last.find('a').exists()).toBe(false)
+    expect(last.find('[aria-current="page"]').exists()).toBe(true)
+
+    // 父级：可点击并通过路由跳转
+    const parentLink = crumbs[1].find('a')
+    expect(parentLink.exists()).toBe(true)
+    await parentLink.trigger('click')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/computed')
+    })
+  })
+
+  it('窄屏下只显示首页与当前页', async () => {
+    const originWidth = window.innerWidth
+    window.innerWidth = 500
+
+    try {
+      const wrapper = await mountApp()
+
+      await router.push('/computed/param')
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.path).toBe('/computed/param')
+      })
+
+      const texts = wrapper
+        .findAll('.app-breadcrumb-bar .ant-breadcrumb li')
+        .map((item) => item.text().replace(/›/g, '').trim())
+
+      expect(texts).toEqual(['首页', '参数化 computed'])
+    } finally {
+      window.innerWidth = originWidth
+    }
+  })
 })
