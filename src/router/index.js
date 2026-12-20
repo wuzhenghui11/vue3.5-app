@@ -124,6 +124,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/ExposeAsyncView.vue'),
       meta: { title: '异步 setup 的 defineExpose' },
     },
+    {
+      path: '/component/is-attr',
+      name: 'component-is-attr',
+      component: () => import('@/views/component-demos/IsAttributeView.vue'),
+      meta: { title: 'is 属性动态组件' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
