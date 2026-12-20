@@ -233,6 +233,44 @@ describe('App 导航菜单（Ant Design 版）', () => {
     })
   })
 
+  it('侧栏宽度可拖拽调整、限制在 200–500px 并持久化', async () => {
+    const wrapper = await mountApp()
+    const main = () => wrapper.find('.app-main')
+
+    expect(main().attributes('style')).toContain('margin-left: 248px')
+
+    const handle = wrapper.find('.sider-resizer')
+    expect(handle.exists()).toBe(true)
+
+    const drag = async (from, to) => {
+      handle.element.dispatchEvent(
+        new MouseEvent('pointerdown', { clientX: from, bubbles: true }),
+      )
+      window.dispatchEvent(new MouseEvent('pointermove', { clientX: to }))
+      window.dispatchEvent(new MouseEvent('pointerup'))
+      await wrapper.vm.$nextTick()
+    }
+
+    // 向右拖到 300px
+    await drag(248, 300)
+    expect(main().attributes('style')).toContain('margin-left: 300px')
+    expect(localStorage.getItem('vue-app:sider-width')).toBe('300')
+
+    // 超过上限 → 夹到 500px
+    await drag(300, 900)
+    expect(main().attributes('style')).toContain('margin-left: 500px')
+
+    // 低于下限 → 夹到 200px
+    await drag(500, 0)
+    expect(main().attributes('style')).toContain('margin-left: 200px')
+    expect(localStorage.getItem('vue-app:sider-width')).toBe('200')
+
+    // 重新挂载后恢复上次宽度
+    wrapper.unmount()
+    const wrapper2 = await mountApp()
+    expect(wrapper2.find('.app-main').attributes('style')).toContain('margin-left: 200px')
+  })
+
   it('窄屏下只显示首页与当前页', async () => {
     const originWidth = window.innerWidth
     window.innerWidth = 500
