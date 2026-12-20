@@ -291,7 +291,22 @@ function onContentWheel(event) {
           :aria-expanded="String(!collapsed)"
           @click="collapsed = !collapsed"
         >
-          <span class="trigger-icon" aria-hidden="true">☰</span>
+          <!-- 用 SVG 绘制三条横线：不受字体上下留白影响，hover 切换背景时也不会偏移 -->
+          <svg
+            class="trigger-icon"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            />
+          </svg>
         </a-button>
         <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
       </a-layout-header>
@@ -453,14 +468,12 @@ function onContentWheel(event) {
   font-size: 16px;
 }
 
-/* 图标使用固定 1em 方块并去掉行高影响，保证在按钮内容区垂直居中 */
+/* SVG 图标：block 级 + 固定尺寸，避免基线对齐和字体度量带来的偏移 */
 .trigger-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 1em;
-  height: 1em;
-  line-height: 1;
+  display: block;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
   vertical-align: middle;
 }
 
