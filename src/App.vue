@@ -166,6 +166,86 @@ onUnmounted(() => {
   window.removeEventListener('resize', syncCollapsedByWidth)
 })
 
+// ---------------- 侧栏宽度拖拽 ----------------
+const SIDER_WIDTH_KEY = 'vue-app:sider-width'
+const SIDER_MIN_WIDTH = 200
+const SIDER_MAX_WIDTH = 500
+const SIDER_DEFAULT_WIDTH = 248
+
+/** 读取本地保存的宽度，并夹在合法区间内 */
+function loadSiderWidth() {
+  try {
+    const raw = localStorage.getItem(SIDER_WIDTH_KEY)
+    if (raw === null || raw === '') return SIDER_DEFAULT_WIDTH
+    const saved = Number(raw)
+    if (Number.isFinite(saved)) {
+      return Math.min(SIDER_MAX_WIDTH, Math.max(SIDER_MIN_WIDTH, saved))
+    }
+  } catch {
+    // 隐私模式等场景下 localStorage 不可用，回退默认值
+  }
+  return SIDER_DEFAULT_WIDTH
+}
+
+const siderWidth = ref(loadSiderWidth())
+let resizing = false
+let resizeStartX = 0
+let resizeStartWidth = 0
+
+function clampWidth(width) {
+  return Math.min(SIDER_MAX_WIDTH, Math.max(SIDER_MIN_WIDTH, width))
+}
+
+function persistSiderWidth() {
+  try {
+    localStorage.setItem(SIDER_WIDTH_KEY, String(siderWidth.value))
+  } catch {
+    // 写入失败不影响使用
+  }
+}
+
+function onResizeMove(event) {
+  if (!resizing) return
+  siderWidth.value = clampWidth(resizeStartWidth + (event.clientX - resizeStartX))
+}
+
+function stopResize() {
+  if (!resizing) return
+  resizing = false
+  document.body.classList.remove('is-resizing-sider')
+  window.removeEventListener('pointermove', onResizeMove)
+  window.removeEventListener('pointerup', stopResize)
+  window.removeEventListener('pointercancel', stopResize)
+  persistSiderWidth()
+}
+
+function startResize(event) {
+  if (isMobile.value || collapsed.value) return
+  resizing = true
+  resizeStartX = event.clientX
+  resizeStartWidth = siderWidth.value
+  document.body.classList.add('is-resizing-sider')
+  // 监听挂到 window，拖到侧栏外也不会中断
+  window.addEventListener('pointermove', onResizeMove)
+  window.addEventListener('pointerup', stopResize)
+  window.addEventListener('pointercancel', stopResize)
+}
+
+/** 键盘调整（←/→），便于无障碍使用 */
+function nudgeWidth(delta) {
+  siderWidth.value = clampWidth(siderWidth.value + delta)
+  persistSiderWidth()
+}
+
+onUnmounted(() => {
+  // 组件卸载时兜底清理拖拽监听
+  resizing = false
+  document.body.classList.remove('is-resizing-sider')
+  window.removeEventListener('pointermove', onResizeMove)
+  window.removeEventListener('pointerup', stopResize)
+  window.removeEventListener('pointercancel', stopResize)
+})
+
 // ---------------- 面包屑 ----------------
 // 复用菜单树中的节点标题（分组的 label、页面的 meta.title）
 const menuNodeMap = new Map(flattenNodes(menuTree).map((node) => [node.path, node]))
@@ -264,7 +344,7 @@ function onContentWheel(event) {
       v-model:collapsed="collapsed"
       :trigger="null"
       collapsible
-      :width="248"
+      :width="siderWidth"
       :collapsed-width="0"
       theme="light"
       class="app-sider"
@@ -282,7 +362,28 @@ function onContentWheel(event) {
       </a-menu>
     </a-layout-sider>
 
-    <a-layout class="app-main" :class="{ 'is-collapsed': collapsed || isMobile }">
+    <!-- 拖拽手柄：固定在侧栏右边缘，拖动实时调整宽度 -->
+    <div
+      v-if="!collapsed && !isMobile"
+      class="sider-resizer"
+      :style="{ left: `${siderWidth}px` }"
+      role="separator"
+      aria-orientation="vertical"
+      aria-label="拖动调整侧边栏宽度"
+      :aria-valuenow="siderWidth"
+      :aria-valuemin="SIDER_MIN_WIDTH"
+      :aria-valuemax="SIDER_MAX_WIDTH"
+      tabindex="0"
+      @pointerdown.prevent="startResize"
+      @keydown.left.prevent="nudgeWidth(-8)"
+      @keydown.right.prevent="nudgeWidth(8)"
+    ></div>
+
+    <a-layout
+      class="app-main"
+      :class="{ 'is-collapsed': collapsed || isMobile }"
+      :style="{ marginLeft: collapsed || isMobile ? '0px' : `${siderWidth}px` }"
+    >
       <a-layout-header class="app-header">
         <a-button
           type="text"
@@ -362,16 +463,40 @@ function onContentWheel(event) {
   scrollbar-gutter: stable;
 }
 
-/* 内容区为固定侧栏让出宽度；窄屏下侧栏覆盖，不再让位 */
+/* 内容区为固定侧栏让出宽度（宽度由内联样式实时驱动） */
 .app-main {
-  margin-left: 248px;
   min-width: 0;
   min-height: 100vh;
   transition: margin-left 0.2s;
 }
 
-.app-main.is-collapsed {
-  margin-left: 0;
+/* 侧栏拖拽手柄：贴右侧边缘，悬停显示 col-resize 与高亮线 */
+.sider-resizer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  transform: translateX(-50%);
+  z-index: 101;
+  touch-action: none;
+}
+
+.sider-resizer::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  content: '';
+  background: transparent;
+  transform: translateX(-50%);
+  transition: background-color 0.2s;
+}
+
+.sider-resizer:hover::after,
+.sider-resizer:focus-visible::after {
+  background: #8c8c8c;
 }
 
 /* 窄屏展开时以浮层形式覆盖内容 */
@@ -514,5 +639,24 @@ function onContentWheel(event) {
   .app-content {
     padding: 16px;
   }
+}
+</style>
+
+<style>
+/* 作用于 body 的拖拽状态样式：scoped 样式无法直接命中 body，因此放在非 scoped 块 */
+body.is-resizing-sider {
+  cursor: col-resize;
+  /* 拖拽期间禁止选中文本，避免拖出蓝色选区 */
+  user-select: none;
+}
+
+/* 拖拽时关闭过渡，让内容区实时跟手，松手后恢复过渡 */
+body.is-resizing-sider .app-main {
+  transition: none;
+}
+
+/* 拖拽过程中指示线同样保持灰色（与 hover 一致） */
+body.is-resizing-sider .sider-resizer::after {
+  background: #8c8c8c;
 }
 </style>
