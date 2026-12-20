@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
+import HomeView from '@/views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,7 +16,7 @@ const router = createRouter({
       // route level code-splitting
       // this generates a separate chunk (About.[hash].js) for this route
       // which is lazy-loaded when the route is visited.
-      component: () => import('../views/AboutView.vue'),
+      component: () => import('@/views/AboutView.vue'),
       meta: { title: '关于' },
     },
     {
@@ -25,86 +25,104 @@ const router = createRouter({
       // route level code-splitting
       // this generates a separate chunk (About.[hash].js) for this route
       // which is lazy-loaded when the route is visited.
-      component: () => import('../views/ComputedView.vue'),
+      component: () => import('@/views/ComputedView.vue'),
       meta: { title: 'Computed 总览' },
     },
     {
       path: '/computed/basic',
       name: 'computed-basic',
-      component: () => import('../views/computed-demos/BasicComputedView.vue'),
+      component: () => import('@/views/computed-demos/BasicComputedView.vue'),
       meta: { title: '基础用法 + 缓存' },
     },
     {
       path: '/computed/writable',
       name: 'computed-writable',
-      component: () => import('../views/computed-demos/WritableComputedView.vue'),
+      component: () => import('@/views/computed-demos/WritableComputedView.vue'),
       meta: { title: '可写 computed' },
     },
     {
       path: '/computed/previous',
       name: 'computed-previous',
-      component: () => import('../views/computed-demos/PreviousValueView.vue'),
+      component: () => import('@/views/computed-demos/PreviousValueView.vue'),
       meta: { title: 'getter 取上一次值' },
     },
     {
       path: '/computed/param',
       name: 'computed-param',
-      component: () => import('../views/computed-demos/ParamComputedView.vue'),
+      component: () => import('@/views/computed-demos/ParamComputedView.vue'),
       meta: { title: '参数化 computed' },
     },
     {
       path: '/computed/list',
       name: 'computed-list',
-      component: () => import('../views/computed-demos/ListComputedView.vue'),
+      component: () => import('@/views/computed-demos/ListComputedView.vue'),
       meta: { title: '列表派生' },
     },
     {
       path: '/list/in-place',
       name: 'list-in-place',
-      component: () => import('../views/list-demos/ListInPlaceView.vue'),
+      component: () => import('@/views/list-demos/ListInPlaceView.vue'),
       meta: { title: '就地更新（无 key）' },
     },
     {
       path: '/list/keyed',
       name: 'list-keyed',
-      component: () => import('../views/list-demos/ListKeyedView.vue'),
+      component: () => import('@/views/list-demos/ListKeyedView.vue'),
       meta: { title: '使用 :key' },
     },
     {
       path: '/event/scroll-passive',
       name: 'event-scroll-passive',
-      component: () => import('../views/event-demos/ScrollPassiveView.vue'),
+      component: () => import('@/views/event-demos/ScrollPassiveView.vue'),
       meta: { title: 'scroll.passive' },
     },
     {
       path: '/event/key-aliases',
       name: 'event-key-aliases',
-      component: () => import('../views/event-demos/KeyAliasesView.vue'),
+      component: () => import('@/views/event-demos/KeyAliasesView.vue'),
       meta: { title: '按键别名' },
     },
     {
       path: '/form/basic',
       name: 'form-basic',
-      component: () => import('../views/form-demos/BasicFormBinding.vue'),
+      component: () => import('@/views/form-demos/BasicFormBinding.vue'),
       meta: { title: '基础表单绑定' },
     },
     {
       path: '/form/dynamic',
       name: 'form-dynamic',
-      component: () => import('../views/form-demos/DynamicValueBinding.vue'),
+      component: () => import('@/views/form-demos/DynamicValueBinding.vue'),
       meta: { title: '动态值绑定' },
     },
     {
       path: '/form/complex',
       name: 'form-complex',
-      component: () => import('../views/form-demos/ComplexValueBinding.vue'),
+      component: () => import('@/views/form-demos/ComplexValueBinding.vue'),
       meta: { title: '复杂值绑定' },
     },
     {
       path: '/watch/effect-async',
       name: 'watch-effect-async',
-      component: () => import('../views/watch-demos/WatchEffectAsyncView.vue'),
+      component: () => import('@/views/watch-demos/WatchEffectAsyncView.vue'),
       meta: { title: 'watchEffect 异步依赖' },
+    },
+    {
+      path: '/watch/cleanup',
+      name: 'watch-cleanup',
+      component: () => import('@/views/watch-demos/WatcherCleanupView.vue'),
+      meta: { title: '侦听器副作用清理' },
+    },
+    {
+      path: '/watch/timing',
+      name: 'watch-timing',
+      component: () => import('@/views/watch-demos/WatcherTimingView.vue'),
+      meta: { title: '侦听器触发时机' },
+    },
+    {
+      path: '/component/expose-async',
+      name: 'component-expose-async',
+      component: () => import('@/views/component-demos/ExposeAsyncView.vue'),
+      meta: { title: '异步 setup 的 defineExpose' },
     },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {

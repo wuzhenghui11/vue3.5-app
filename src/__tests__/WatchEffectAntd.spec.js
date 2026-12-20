@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { mount } from '@vue/test-utils'
 import Antd from 'ant-design-vue'
-import WatchEffectAsyncView from '../views/watch-demos/WatchEffectAsyncView.vue'
+import WatchEffectAsyncView from '@/views/watch-demos/WatchEffectAsyncView.vue'
 
 // jsdom 未实现 matchMedia，而 antd 的响应式组件（Grid / List 等）依赖它，补一个桩
 beforeAll(() => {

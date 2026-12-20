@@ -43,7 +43,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import DemoItem from '../../components/list-demos/DemoItem.vue'
+import DemoItem from '@/components/list-demos/DemoItem.vue'
 
 let seed = 100
 const makeItems = () => [

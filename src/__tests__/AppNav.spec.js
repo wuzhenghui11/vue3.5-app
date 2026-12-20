@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
-import App from '../App.vue'
-import router from '../router'
+import App from '@/App.vue'
+import router from '@/router'
 
 const OPEN_KEYS_KEY = 'vue-app:menu-open-keys'
 
