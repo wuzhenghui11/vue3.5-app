@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
 import App from '@/App.vue'
@@ -46,6 +47,8 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', createStorage())
   document.body.classList.remove('theme-dark', 'theme-warm')
   document.documentElement.classList.remove('theme-transition')
+  // 清理上一个用例遗留的主题菜单浮层
+  document.querySelectorAll('.theme-menu-overlay').forEach((el) => el.remove())
 })
 
 afterEach(() => {
@@ -70,6 +73,36 @@ function themeButton(wrapper) {
   return wrapper.find('.theme-toggle')
 }
 
+function themeMenuTrigger(wrapper) {
+  return wrapper.find('.theme-menu-trigger')
+}
+
+/** 打开顶部「扩展主题」下拉菜单 */
+async function openThemeMenu(wrapper) {
+  await themeMenuTrigger(wrapper).trigger('click')
+  await flushPromises()
+  await nextTick()
+}
+
+/** 读取当前渲染出的扩展主题菜单项 */
+function themeMenuItems() {
+  return [...document.querySelectorAll('.theme-menu-overlay .ant-dropdown-menu-item')]
+}
+
+/** 点击扩展主题菜单中的某一项 */
+async function clickThemeMenuItem(label) {
+  const item = themeMenuItems().find((el) => el.textContent.includes(label))
+  expect(item, `扩展主题菜单中找不到 ${label}`).toBeTruthy()
+  item.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await flushPromises()
+  await nextTick()
+}
+
+async function switchToWarm(wrapper) {
+  await openThemeMenu(wrapper)
+  await clickThemeMenuItem('暖阳')
+}
+
 describe('夜间模式', () => {
   it('默认使用日间模式，切换控件可访问', async () => {
     const wrapper = await mountApp()
@@ -79,6 +112,9 @@ describe('夜间模式', () => {
     expect(themeButton(wrapper).exists()).toBe(true)
     expect(themeButton(wrapper).attributes('aria-pressed')).toBe('false')
     expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到夜间模式')
+    // 扩展主题入口独立存在
+    expect(themeMenuTrigger(wrapper).exists()).toBe(true)
+    expect(themeMenuTrigger(wrapper).attributes('aria-label')).toBe('更多主题色')
   })
 
   it('点击后切换到夜间模式，并写入本地存储与过渡类', async () => {
@@ -89,8 +125,7 @@ describe('夜间模式', () => {
     expect(document.body.classList.contains('theme-dark')).toBe(true)
     expect(document.body.classList.contains('theme-warm')).toBe(false)
     expect(themeButton(wrapper).attributes('aria-pressed')).toBe('true')
-    // 三主题循环：夜间之后是暖阳
-    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到暖阳主题')
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
     expect(localStorage.getItem(THEME_KEY)).toBe('dark')
     expect(document.documentElement.classList.contains('theme-transition')).toBe(true)
   })
@@ -135,35 +170,51 @@ describe('夜间模式', () => {
   })
 })
 
-describe('暖阳主题', () => {
-  it('连点两次进入暖阳主题，且不残留夜间样式', async () => {
+describe('暖阳主题（独立扩展主题入口）', () => {
+  it('通过扩展主题菜单进入暖阳，并高亮当前主题项', async () => {
     const wrapper = await mountApp()
-    const button = themeButton(wrapper)
 
-    await button.trigger('click') // 日间 → 夜间
-    await button.trigger('click') // 夜间 → 暖阳
+    await openThemeMenu(wrapper)
+
+    // 菜单按 THEME_MENU_GROUPS 渲染：分组标题 + 色块
+    const overlay = document.querySelector('.theme-menu-overlay')
+    expect(overlay).toBeTruthy()
+    expect(overlay.textContent).toContain('暖阳色系')
+    expect(overlay.textContent).toContain('暖阳')
+    expect(overlay.querySelector('.theme-swatch')).toBeTruthy()
+
+    await clickThemeMenuItem('暖阳')
 
     expect(document.body.classList.contains('theme-warm')).toBe(true)
     expect(document.body.classList.contains('theme-dark')).toBe(false)
-    expect(button.attributes('aria-pressed')).toBe('false')
-    // 暖阳之后回到日间
-    expect(button.attributes('aria-label')).toBe('切换到日间模式')
     expect(localStorage.getItem(THEME_KEY)).toBe('warm')
+    // 基础切换按钮不参与扩展主题循环，只表示回到日间
+    expect(themeButton(wrapper).attributes('aria-pressed')).toBe('false')
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
+
+    // 再次打开菜单，当前主题处于选中态
+    await openThemeMenu(wrapper)
+    const selected = document.querySelector('.theme-menu-overlay .ant-dropdown-menu-item-selected')
+    expect(selected).toBeTruthy()
+    expect(selected.textContent).toContain('暖阳')
   })
 
-  it('暖阳 → 日间完整循环，第三次点击恢复日间', async () => {
+  it('暖阳下点击基础切换按钮回到日间，再切到夜间不残留暖阳样式', async () => {
     const wrapper = await mountApp()
-    const button = themeButton(wrapper)
+    await switchToWarm(wrapper)
 
-    await button.trigger('click')
-    await button.trigger('click')
-    await button.trigger('click')
+    await themeButton(wrapper).trigger('click') // 暖阳 → 日间
 
     expect(document.body.classList.contains('theme-warm')).toBe(false)
     expect(document.body.classList.contains('theme-dark')).toBe(false)
-    expect(button.attributes('aria-pressed')).toBe('false')
-    expect(button.attributes('aria-label')).toBe('切换到夜间模式')
     expect(localStorage.getItem(THEME_KEY)).toBe('light')
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到夜间模式')
+
+    await themeButton(wrapper).trigger('click') // 日间 → 夜间
+
+    expect(document.body.classList.contains('theme-dark')).toBe(true)
+    expect(document.body.classList.contains('theme-warm')).toBe(false)
+    expect(themeButton(wrapper).attributes('aria-pressed')).toBe('true')
   })
 
   it('刷新后自动恢复上次选择的暖阳主题', async () => {
@@ -174,13 +225,15 @@ describe('暖阳主题', () => {
     expect(document.body.classList.contains('theme-warm')).toBe(true)
     expect(document.body.classList.contains('theme-dark')).toBe(false)
     expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
+
+    await openThemeMenu(wrapper)
+    const selected = document.querySelector('.theme-menu-overlay .ant-dropdown-menu-item-selected')
+    expect(selected.textContent).toContain('暖阳')
   })
 
   it('暖阳主题下多个页面均保持配色状态', async () => {
     const wrapper = await mountApp()
-    const button = themeButton(wrapper)
-    await button.trigger('click')
-    await button.trigger('click')
+    await switchToWarm(wrapper)
 
     for (const path of ['/computed/basic', '/form/complex', '/list/keyed']) {
       await router.push(path)

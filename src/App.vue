@@ -3,7 +3,7 @@ import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { theme as antdTheme } from 'ant-design-vue'
 import MenuItems from './components/nav/MenuItems.vue'
-import { THEMES, THEME_LABELS, THEME_ORDER } from './theme/themes'
+import { THEMES, THEME_KEYS, THEME_LABELS, THEME_MENU_GROUPS } from './theme/themes'
 
 const route = useRoute()
 const router = useRouter()
@@ -18,7 +18,7 @@ let themeTransitionTimer = null
 function loadThemeMode() {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY)
-    if (THEME_ORDER.includes(saved)) return saved
+    if (THEME_KEYS.includes(saved)) return saved
   } catch {
     // 隐私模式下本地存储不可用，按日间模式处理
   }
@@ -29,16 +29,27 @@ const themeMode = ref(loadThemeMode())
 const currentTheme = computed(() => THEMES[themeMode.value])
 const isDark = computed(() => themeMode.value === 'dark')
 
-/** 下一次点击要切换到的主题（日间 → 夜间 → 暖阳 → 日间） */
-const nextThemeMode = computed(() => {
-  const index = THEME_ORDER.indexOf(themeMode.value)
-  return THEME_ORDER[(index + 1) % THEME_ORDER.length]
-})
+/**
+ * 日间 / 夜间是基础主题，只由顶部切换按钮负责（两个方向互相切换）。
+ * 处于扩展主题（如暖阳）时，按钮回到日间，避免和扩展主题的选择逻辑互相干扰。
+ */
+const baseToggleTarget = computed(() => (themeMode.value === 'light' ? 'dark' : 'light'))
+const baseToggleLabel = computed(() => `切换到${THEME_LABELS[baseToggleTarget.value]}模式`)
 
-const themeButtonLabel = computed(() => {
-  const next = nextThemeMode.value
-  return next === 'warm' ? `切换到${THEME_LABELS[next]}主题` : `切换到${THEME_LABELS[next]}模式`
-})
+// ---------------- 扩展主题菜单（暖阳及后续新增主题） ----------------
+// 菜单项完全由 THEME_MENU_GROUPS 驱动，新增主题无需改动模板结构
+const extraThemeKeySet = new Set(THEME_MENU_GROUPS.flatMap((group) => group.themes))
+
+/** 当前处于扩展主题时高亮对应菜单项，基础主题下不高亮任何项 */
+const selectedExtraThemeKeys = computed(() =>
+  extraThemeKeySet.has(themeMode.value) ? [themeMode.value] : [],
+)
+
+const themeMenuLabel = '更多主题色'
+
+function onThemeMenuSelect({ key }) {
+  if (themeMode.value !== key) setTheme(key)
+}
 
 // antd 组件通过算法 / token 切换主题；自定义样式通过 body 上的主题类切换
 const themeConfig = computed(() => ({
@@ -78,7 +89,7 @@ function setTheme(mode) {
 }
 
 function toggleTheme() {
-  setTheme(nextThemeMode.value)
+  setTheme(baseToggleTarget.value)
 }
 
 onUnmounted(() => {
@@ -496,18 +507,18 @@ function onContentWheel(event) {
         </a-button>
         <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
 
-        <!-- 一键切换主题：日间 → 夜间 → 暖阳 → 日间 -->
+        <!-- 基础主题：一键在日间 / 夜间之间切换（扩展主题下点击回到日间） -->
         <a-button
           type="text"
           class="theme-toggle"
-          :title="themeButtonLabel"
-          :aria-label="themeButtonLabel"
+          :title="baseToggleLabel"
+          :aria-label="baseToggleLabel"
           :aria-pressed="String(isDark)"
           @click="toggleTheme"
         >
           <!-- 图标表示「下一次要切换到的主题」，均用 SVG 保证几何居中 -->
           <svg
-            v-if="nextThemeMode === 'dark'"
+            v-if="themeMode === 'light'"
             class="theme-icon"
             viewBox="0 0 16 16"
             width="16"
@@ -524,7 +535,7 @@ function onContentWheel(event) {
             />
           </svg>
           <svg
-            v-else-if="nextThemeMode === 'warm'"
+            v-else-if="themeMode === 'dark'"
             class="theme-icon"
             viewBox="0 0 16 16"
             width="16"
@@ -559,6 +570,62 @@ function onContentWheel(event) {
             />
           </svg>
         </a-button>
+
+        <!-- 扩展主题入口：独立于日间 / 夜间，菜单项由 THEME_MENU_GROUPS 驱动 -->
+        <a-dropdown trigger="click" placement="bottomRight" overlay-class-name="theme-menu-overlay">
+          <a-button
+            type="text"
+            class="theme-menu-trigger"
+            :title="themeMenuLabel"
+            :aria-label="themeMenuLabel"
+            aria-haspopup="menu"
+          >
+            <!-- 调色盘图标：表达「更多主题色」 -->
+            <svg
+              class="theme-icon"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M8 1.8a6.2 6.2 0 1 0 0 12.4h1a1.4 1.4 0 0 0 0-2.8h-.5a1.2 1.2 0 0 1 0-2.4h2.3a2.9 2.9 0 0 0 2.9-2.9A5.9 5.9 0 0 0 8 1.8Z"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linejoin="round"
+                fill="none"
+              />
+              <circle cx="5.3" cy="6" r=".9" fill="currentColor" />
+              <circle cx="8" cy="4.4" r=".9" fill="currentColor" />
+              <circle cx="10.7" cy="6" r=".9" fill="currentColor" />
+            </svg>
+          </a-button>
+
+          <template #overlay>
+            <a-menu
+              class="theme-menu"
+              :selected-keys="selectedExtraThemeKeys"
+              @click="onThemeMenuSelect"
+            >
+              <a-menu-item-group
+                v-for="group in THEME_MENU_GROUPS"
+                :key="group.key"
+                :title="group.label"
+              >
+                <a-menu-item v-for="key in group.themes" :key="key" class="theme-menu-item">
+                  <!-- 色块直接取主题主色，新增主题自动生效 -->
+                  <span
+                    class="theme-swatch"
+                    :style="{ backgroundColor: THEMES[key].palette.primary }"
+                    aria-hidden="true"
+                  ></span>
+                  <span>{{ THEME_LABELS[key] }}</span>
+                </a-menu-item>
+              </a-menu-item-group>
+            </a-menu>
+          </template>
+        </a-dropdown>
       </a-layout-header>
 
       <!-- 面包屑：根据当前路由层级自动生成（a-breadcrumb 根元素自带 nav 语义） -->
@@ -820,6 +887,14 @@ function onContentWheel(event) {
   margin-left: auto;
 }
 
+/* 扩展主题菜单入口：与切换按钮并排，图标同样用 flex 精确居中 */
+.theme-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+}
+
 .theme-icon {
   display: block;
   flex: 0 0 auto;
@@ -881,6 +956,37 @@ body.is-resizing-sider .app-main {
 /* 拖拽过程中指示线同样保持灰色（与 hover 一致） */
 body.is-resizing-sider .sider-resizer::after {
   background: #8c8c8c;
+}
+
+/* ---------------- 扩展主题菜单（浮层挂在 body 上，需非 scoped 样式） ----------------
+ * 菜单结构由 THEME_MENU_GROUPS 驱动，这里只负责「色块 + 文字」的排版，
+ * 各项颜色交给 antd token（含夜间算法、暖阳 token），无需逐主题覆盖。
+ */
+.theme-menu-overlay .ant-dropdown-menu {
+  min-width: 168px;
+}
+
+.theme-menu-overlay .theme-menu-item .ant-dropdown-menu-title-content {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.theme-swatch {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 50%;
+}
+
+body.theme-dark .theme-swatch {
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+body.theme-warm .theme-swatch {
+  border-color: rgba(61, 43, 31, 0.2);
 }
 
 /* ---------------- 夜间模式：自定义样式部分 ----------------

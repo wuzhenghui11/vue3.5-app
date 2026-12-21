@@ -12,9 +12,6 @@ export const THEME_LABELS = {
   warm: '暖阳',
 }
 
-/** 主题切换顺序：日间 → 夜间 → 暖阳 → 日间 */
-export const THEME_ORDER = ['light', 'dark', 'warm']
-
 export const THEMES = {
   light: {
     label: THEME_LABELS.light,
@@ -116,3 +113,22 @@ export const THEMES = {
     },
   },
 }
+
+/** 全部主题 key，用于校验本地存储中的主题偏好 */
+export const THEME_KEYS = Object.keys(THEMES)
+
+/**
+ * 顶部「扩展主题」菜单的分组结构。
+ *
+ * 日间 / 夜间属于基础主题，由顶部的一键切换按钮负责，不放在该菜单里。
+ * 暖阳等独立主题统一走这里配置：
+ * 新增主题时只需 1) 在 THEMES 中补充色值配置，2) 把 key 追加到对应分组的 themes，
+ * 菜单会自动渲染（含分组标题、色块、选中态），无需改动 App.vue 的菜单模板。
+ */
+export const THEME_MENU_GROUPS = [
+  {
+    key: 'warm',
+    label: '暖阳色系',
+    themes: ['warm'],
+  },
+]
