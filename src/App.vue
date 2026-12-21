@@ -1,10 +1,74 @@
 <script setup>
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { theme as antdTheme } from 'ant-design-vue'
 import MenuItems from './components/nav/MenuItems.vue'
 
 const route = useRoute()
 const router = useRouter()
+
+// ---------------- 日间 / 夜间模式 ----------------
+const THEME_STORAGE_KEY = 'vue-app:theme-mode'
+// 切换时的全局过渡时长，控制在 300–500ms 之间
+const THEME_TRANSITION_MS = 400
+let themeTransitionTimer = null
+
+/** 读取本地保存的主题偏好，非法值回退日间模式 */
+function loadThemeMode() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY)
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch {
+    // 隐私模式下本地存储不可用，按日间模式处理
+  }
+  return 'light'
+}
+
+const isDark = ref(loadThemeMode() === 'dark')
+
+// antd 组件通过算法切换主题；自定义样式通过 body.theme-dark 类切换
+const themeConfig = computed(() => ({
+  algorithm: isDark.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+}))
+
+function applyThemeClass(dark) {
+  if (typeof document === 'undefined') return
+  document.body.classList.toggle('theme-dark', dark)
+}
+
+// 首屏同步应用，避免先渲染日间再闪一下
+applyThemeClass(isDark.value)
+
+function setTheme(dark) {
+  isDark.value = dark
+  applyThemeClass(dark)
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light')
+  } catch {
+    // 写入失败不影响切换本身
+  }
+  // 只在切换瞬间挂过渡类，避免拖慢日常 hover 动效
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add('theme-transition')
+    clearTimeout(themeTransitionTimer)
+    themeTransitionTimer = setTimeout(() => {
+      document.documentElement.classList.remove('theme-transition')
+    }, THEME_TRANSITION_MS)
+  }
+}
+
+function toggleTheme() {
+  setTheme(!isDark.value)
+}
+
+onUnmounted(() => {
+  // 卸载时清理定时器与全局类，避免影响其他页面/测试
+  clearTimeout(themeTransitionTimer)
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.remove('theme-transition')
+    document.body.classList.remove('theme-dark')
+  }
+})
 
 // ---------------- 菜单配置 ----------------
 // 菜单展开状态持久化使用的 key
@@ -339,6 +403,7 @@ function onContentWheel(event) {
 </script>
 
 <template>
+  <a-config-provider :theme="themeConfig">
   <a-layout class="app-layout">
     <a-layout-sider
       v-model:collapsed="collapsed"
@@ -410,6 +475,52 @@ function onContentWheel(event) {
           </svg>
         </a-button>
         <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
+
+        <!-- 一键切换日间 / 夜间模式 -->
+        <a-button
+          type="text"
+          class="theme-toggle"
+          :title="isDark ? '切换到日间模式' : '切换到夜间模式'"
+          :aria-label="isDark ? '切换到日间模式' : '切换到夜间模式'"
+          :aria-pressed="String(isDark)"
+          @click="toggleTheme"
+        >
+          <!-- 日间显示月亮，夜间显示太阳，均用 SVG 保证几何居中 -->
+          <svg
+            v-if="!isDark"
+            class="theme-icon"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M10.7 2.4a6 6 0 1 0 3 9.7 5 5 0 0 1-3-9.7Z"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linejoin="round"
+              fill="none"
+            />
+          </svg>
+          <svg
+            v-else
+            class="theme-icon"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" fill="none" />
+            <path
+              d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M12.95 3.05l-1.13 1.13M4.18 11.82l-1.13 1.13"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+            />
+          </svg>
+        </a-button>
       </a-layout-header>
 
       <!-- 面包屑：根据当前路由层级自动生成（a-breadcrumb 根元素自带 nav 语义） -->
@@ -439,10 +550,13 @@ function onContentWheel(event) {
       </a-layout-content>
     </a-layout>
   </a-layout>
+  </a-config-provider>
 </template>
 
 <style scoped>
 .app-layout {
+  /* 顶部栏与侧栏头部共用的高度基准，保证两者水平基准线完全一致 */
+  --app-header-height: 64px;
   min-height: 100vh;
   background: #f5f5f5;
 }
@@ -524,20 +638,20 @@ function onContentWheel(event) {
 }
 
 .crumb-link {
-  color: #1677ff;
+  color: #0958d9;
 }
 
 .crumb-link:hover {
-  color: #4096ff;
+  color: #003eb3;
 }
 
 .crumb-text {
   color: #595959;
 }
 
-/* 最后一级：当前页面，弱化且不可点击 */
+/* 最后一级：当前页面，弱化且不可点击（#737373 在白底仍满足 4.5:1） */
 .crumb-current {
-  color: #8c8c8c;
+  color: #737373;
   cursor: default;
 }
 
@@ -555,13 +669,24 @@ function onContentWheel(event) {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 16px 24px;
+  /*
+   * 与顶部栏同高（64px），并补一条同色底边：
+   * 两者都是 border-box，内容区高度同为 63px，文字中心都落在 31.5px，
+   * 因此在任何字体大小、任何屏宽下都处于同一水平基准线。
+   */
+  display: flex;
+  align-items: center;
+  height: var(--app-header-height);
+  padding: 0 24px;
   font-size: 15px;
   font-weight: 600;
-  color: #1677ff;
+  /* 比主色 #1677ff 更深一档，15px 文字在白底对比度约 6.2:1 */
+  color: #0958d9;
   white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
   background: #fff;
+  border-bottom: 1px solid #f0f0f0;
 }
 
 /*
@@ -577,6 +702,45 @@ function onContentWheel(event) {
   color: inherit;
 }
 
+/*
+ * 导航配色（默认 / 悬浮 / 激活 / 移动端共用同一套，antd 蓝色系）
+ * - 默认文字 #1f1f1f：白底对比度约 16:1
+ * - 悬浮文字 #0958d9 + 背景 #f0f5ff：对比度约 5.6:1
+ * - 激活文字 #0958d9 + 背景 #e6f4ff：对比度约 5.5:1
+ * 均满足 WCAG AA（正文 4.5:1）。
+ */
+.app-menu :deep(.ant-menu-item),
+.app-menu :deep(.ant-menu-submenu-title) {
+  color: #1f1f1f;
+}
+
+.app-menu :deep(.ant-menu-item:hover),
+.app-menu :deep(.ant-menu-submenu-title:hover) {
+  color: #0958d9;
+  background-color: #f0f5ff;
+}
+
+.app-menu :deep(.ant-menu-item-selected) {
+  color: #0958d9;
+  background-color: #e6f4ff;
+}
+
+/* 选中项再次悬浮时加深一档，避免文字与背景对比度下降 */
+.app-menu :deep(.ant-menu-item-selected:hover) {
+  color: #003eb3;
+  background-color: #d6e4ff;
+}
+
+/* 含选中子项的分组标题：仅文字高亮，不再叠加背景，保持层级清晰 */
+.app-menu :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
+  color: #0958d9;
+}
+
+/* 展开箭头属于非文字图形，保持 3:1 以上即可 */
+.app-menu :deep(.ant-menu-submenu-arrow) {
+  color: #8c8c8c;
+}
+
 .app-header {
   /* 吸附在视口顶部：页面滚动时导航栏不消失 */
   position: sticky;
@@ -584,6 +748,9 @@ function onContentWheel(event) {
   z-index: 90;
   display: flex;
   align-items: center;
+  /* 与侧栏头部共用同一高度变量，且用 flex 居中而非 line-height */
+  height: var(--app-header-height);
+  line-height: normal;
   gap: 8px;
   padding: 0 16px;
   background: #fff;
@@ -605,6 +772,19 @@ function onContentWheel(event) {
   width: 16px;
   height: 16px;
   vertical-align: middle;
+}
+
+/* 主题切换按钮：推到顶部栏右侧，图标同样用 flex 精确居中 */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+}
+
+.theme-icon {
+  display: block;
+  flex: 0 0 auto;
 }
 
 .app-content {
@@ -663,5 +843,144 @@ body.is-resizing-sider .app-main {
 /* 拖拽过程中指示线同样保持灰色（与 hover 一致） */
 body.is-resizing-sider .sider-resizer::after {
   background: #8c8c8c;
+}
+
+/* ---------------- 夜间模式：自定义样式部分 ----------------
+ * antd 组件由 ConfigProvider 的 darkAlgorithm 接管，这里只覆盖手写的固定色值。
+ * 配色与 antd 暗色主题保持一致：#141414 容器底、#1f1f1f 面板、#303030 边框。
+ */
+body.theme-dark {
+  color-scheme: dark;
+  background: #141414;
+}
+
+body.theme-dark .app-sider,
+body.theme-dark .app-brand,
+body.theme-dark .app-header {
+  background: #1f1f1f;
+}
+
+body.theme-dark .app-sider {
+  border-right-color: #303030;
+}
+
+body.theme-dark .app-header {
+  border-bottom-color: #303030;
+}
+
+body.theme-dark .app-brand {
+  color: #4096ff;
+  border-bottom-color: #303030;
+}
+
+body.theme-dark .app-layout,
+body.theme-dark .app-content {
+  background: #141414;
+}
+
+/* 菜单：默认 / 悬浮 / 激活 */
+body.theme-dark .app-menu {
+  background: transparent;
+}
+
+body.theme-dark .app-menu .ant-menu-item,
+body.theme-dark .app-menu .ant-menu-submenu-title {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+body.theme-dark .app-menu .ant-menu-item:hover,
+body.theme-dark .app-menu .ant-menu-submenu-title:hover {
+  color: #4096ff;
+  background-color: #262626;
+}
+
+body.theme-dark .app-menu .ant-menu-item-selected {
+  color: #4096ff;
+  background-color: #111a2c;
+}
+
+body.theme-dark .app-menu .ant-menu-item-selected:hover {
+  color: #69b1ff;
+  background-color: #17233a;
+}
+
+body.theme-dark .app-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: #4096ff;
+}
+
+body.theme-dark .app-menu .ant-menu-submenu-arrow {
+  color: #8c8c8c;
+}
+
+/* 面包屑 */
+body.theme-dark .crumb-link {
+  color: #4096ff;
+}
+
+body.theme-dark .crumb-link:hover {
+  color: #69b1ff;
+}
+
+body.theme-dark .crumb-text {
+  color: #a6a6a6;
+}
+
+body.theme-dark .crumb-current {
+  color: #8c8c8c;
+}
+
+body.theme-dark .app-breadcrumb-bar .ant-breadcrumb-separator {
+  color: #595959;
+}
+
+/* 代码块与浅灰输出区 */
+body.theme-dark pre,
+body.theme-dark code,
+body.theme-dark .code {
+  background: #1f1f1f !important;
+  color: #e6e6e6;
+  border-color: #303030 !important;
+}
+
+/* 滚动条 */
+body.theme-dark .app-sider,
+body.theme-dark .app-scroll {
+  scrollbar-color: #595959 #141414;
+}
+
+body.theme-dark .app-sider::-webkit-scrollbar-track,
+body.theme-dark .app-scroll::-webkit-scrollbar-track {
+  background: #141414;
+}
+
+body.theme-dark .app-sider::-webkit-scrollbar-thumb,
+body.theme-dark .app-scroll::-webkit-scrollbar-thumb {
+  background: #595959;
+}
+
+body.theme-dark .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-dark .app-scroll::-webkit-scrollbar-thumb:hover {
+  background: #8c8c8c;
+}
+
+/* 菜单 tooltip 夜间配色 */
+body.theme-dark .menu-tooltip .ant-tooltip-inner {
+  color: #f0f0f0;
+  background-color: #1f1f1f;
+}
+
+body.theme-dark .menu-tooltip .ant-tooltip-arrow::before {
+  background: #1f1f1f;
+}
+
+/* ---------------- 主题切换过渡 ----------------
+ * 仅在切换瞬间挂 400ms 的 .theme-transition，避免影响日常 hover 动效。
+ */
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease,
+    box-shadow 0.4s ease, fill 0.4s ease !important;
 }
 </style>
