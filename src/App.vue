@@ -19,9 +19,6 @@ const THEME_STORAGE_KEY = 'vue-app:theme-mode'
 // 最近一次非护眼主题：关闭护眼模式时恢复到该主题
 const LAST_THEME_STORAGE_KEY = 'vue-app:last-theme'
 const EYE_CARE_THEME = 'eyeCare'
-// 切换时的全局过渡时长，控制在 300–500ms 之间
-const THEME_TRANSITION_MS = 400
-let themeTransitionTimer = null
 
 /** 读取本地保存的主题偏好，非法值回退日间模式 */
 function loadThemeMode() {
@@ -88,11 +85,62 @@ const themeConfig = computed(() => ({
   token: currentTheme.value.token,
 }))
 
+/**
+ * 把主题 palette 写成 body 上的 CSS 变量，作为内容区 / 卡片 / 列表等自定义样式
+ * 的统一「主题定义值」。切换主题时同步刷新，无需手动刷新页面。
+ * 变量清单固定，切换时整体覆盖；卸载时统一移除。
+ */
+const THEME_CSS_VAR_KEYS = [
+  'bg-layout',
+  'bg-container',
+  'bg-hover',
+  'bg-selected',
+  'bg-selected-hover',
+  'text',
+  'text-secondary',
+  'text-muted',
+  'border',
+  'border-secondary',
+  'scroll-thumb',
+  'scroll-track',
+]
+
+function applyThemeCssVars(mode) {
+  if (typeof document === 'undefined') return
+  const palette = THEMES[mode]?.palette
+  if (!palette) return
+  const varMap = {
+    'bg-layout': palette.bgLayout,
+    'bg-container': palette.bgContainer,
+    'bg-hover': palette.bgHover,
+    'bg-selected': palette.bgSelected,
+    'bg-selected-hover': palette.bgSelectedHover,
+    text: palette.text,
+    'text-secondary': palette.textSecondary,
+    'text-muted': palette.textMuted,
+    border: palette.border,
+    'border-secondary': palette.borderSecondary,
+    'scroll-thumb': palette.scrollThumb,
+    'scroll-track': palette.scrollTrack,
+  }
+  for (const key of THEME_CSS_VAR_KEYS) {
+    document.body.style.setProperty(`--theme-${key}`, varMap[key])
+  }
+}
+
+function clearThemeCssVars() {
+  if (typeof document === 'undefined') return
+  for (const key of THEME_CSS_VAR_KEYS) {
+    document.body.style.removeProperty(`--theme-${key}`)
+  }
+}
+
 function applyThemeClass(mode) {
   if (typeof document === 'undefined') return
   document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care', 'theme-eye-green')
   const cssClass = THEMES[mode]?.cssClass
   if (cssClass) document.body.classList.add(cssClass)
+  applyThemeCssVars(mode)
 }
 
 // 首屏同步应用，避免先渲染日间再闪一下
@@ -110,14 +158,6 @@ function setTheme(mode) {
     }
   } catch {
     // 写入失败不影响切换本身
-  }
-  // 只在切换瞬间挂过渡类，避免拖慢日常 hover 动效
-  if (typeof document !== 'undefined') {
-    document.documentElement.classList.add('theme-transition')
-    clearTimeout(themeTransitionTimer)
-    themeTransitionTimer = setTimeout(() => {
-      document.documentElement.classList.remove('theme-transition')
-    }, THEME_TRANSITION_MS)
   }
 }
 
@@ -141,11 +181,10 @@ function setEyeCare(enabled) {
 provide('themeSettings', { themeMode, eyeCareEnabled, setEyeCare })
 
 onUnmounted(() => {
-  // 卸载时清理定时器与全局类，避免影响其他页面/测试
-  clearTimeout(themeTransitionTimer)
+  // 卸载时清理全局类，避免影响其他页面/测试
   if (typeof document !== 'undefined') {
-    document.documentElement.classList.remove('theme-transition')
     document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care', 'theme-eye-green')
+    clearThemeCssVars()
   }
 })
 
@@ -1360,7 +1399,7 @@ body.theme-warm .app-scroll::-webkit-scrollbar-thumb:hover {
  */
 body.theme-eye-care {
   color-scheme: light;
-  background: #f5f0dc;
+  background: var(--theme-bg-layout, #f5f0dc);
 }
 
 body.theme-eye-care .app-sider,
@@ -1384,7 +1423,7 @@ body.theme-eye-care .app-brand {
 
 body.theme-eye-care .app-layout,
 body.theme-eye-care .app-content {
-  background: #f5f0dc;
+  background: var(--theme-bg-layout, #f5f0dc);
 }
 
 /* 菜单：默认 / 悬浮 / 激活 */
@@ -1482,7 +1521,7 @@ body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb:hover {
  */
 body.theme-eye-green {
   color-scheme: light;
-  background: #eef4ec;
+  background: var(--theme-bg-layout, #eef4ec);
 }
 
 body.theme-eye-green .app-sider,
@@ -1506,7 +1545,7 @@ body.theme-eye-green .app-brand {
 
 body.theme-eye-green .app-layout,
 body.theme-eye-green .app-content {
-  background: #eef4ec;
+  background: var(--theme-bg-layout, #eef4ec);
 }
 
 /* 菜单：默认 / 悬浮 / 激活 */
@@ -1598,14 +1637,16 @@ body.theme-eye-green .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #9eb89b;
 }
 
-/* ---------------- 主题切换过渡 ----------------
- * 仅在切换瞬间挂 400ms 的 .theme-transition，避免影响日常 hover 动效。
+/* ---------------- 护眼主题：内容区域写死的浅色背景统一跟随主题 ----------------
+ * demo 页面 / 子组件中把面板、代码预览区等写死为 #fafafa / #f5f5f5 等中性浅色，
+ * 这些颜色在护眼主题下不会变化。这里统一覆盖为 palette 定义值（body 上的 CSS 变量），
+ * 保证护眼模式与护眼绿切换时，主内容容器、卡片、列表等元素背景即时同步刷新。
  */
-html.theme-transition,
-html.theme-transition *,
-html.theme-transition *::before,
-html.theme-transition *::after {
-  transition: background-color 0.4s ease, color 0.4s ease, border-color 0.4s ease,
-    box-shadow 0.4s ease, fill 0.4s ease !important;
+body.theme-eye-care .app-content :is(.dom, .tag-preview, .code-preview, .panel-row),
+body.theme-eye-green .app-content :is(.dom, .tag-preview, .code-preview, .panel-row) {
+  background: var(--theme-bg-container);
+  color: var(--theme-text);
+  border-color: var(--theme-border);
 }
+
 </style>

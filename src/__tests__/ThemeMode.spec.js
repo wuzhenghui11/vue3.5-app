@@ -5,6 +5,7 @@ import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
 import App from '@/App.vue'
 import router from '@/router'
+import { THEMES } from '@/theme/themes'
 
 const THEME_KEY = 'vue-app:theme-mode'
 const LAST_THEME_KEY = 'vue-app:last-theme'
@@ -47,7 +48,6 @@ function createStorage(initial = {}) {
 beforeEach(() => {
   vi.stubGlobal('localStorage', createStorage())
   document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care', 'theme-eye-green')
-  document.documentElement.classList.remove('theme-transition')
   // 清理上一个用例遗留的主题菜单浮层
   document.querySelectorAll('.theme-menu-overlay').forEach((el) => el.remove())
 })
@@ -118,7 +118,7 @@ describe('夜间模式', () => {
     expect(themeMenuTrigger(wrapper).attributes('aria-label')).toBe('更多主题色')
   })
 
-  it('点击后切换到夜间模式，并写入本地存储与过渡类', async () => {
+  it('点击后切换到夜间模式，并写入本地存储，无过渡类', async () => {
     const wrapper = await mountApp()
 
     await themeButton(wrapper).trigger('click')
@@ -128,23 +128,21 @@ describe('夜间模式', () => {
     expect(themeButton(wrapper).attributes('aria-pressed')).toBe('true')
     expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
     expect(localStorage.getItem(THEME_KEY)).toBe('dark')
-    expect(document.documentElement.classList.contains('theme-transition')).toBe(true)
+    // 主题切换即时生效，不再挂载任何过渡类
+    expect(document.documentElement.classList.contains('theme-transition')).toBe(false)
   })
 
-  it('过渡类在 400ms 后自动移除', async () => {
+  it('连续切换主题即时生效，不残留过渡类或定时器副作用', async () => {
     const wrapper = await mountApp()
 
-    vi.useFakeTimers()
-    await themeButton(wrapper).trigger('click')
+    for (let i = 0; i < 4; i++) {
+      await themeButton(wrapper).trigger('click')
+      expect(document.documentElement.classList.contains('theme-transition')).toBe(false)
+    }
 
-    expect(document.documentElement.classList.contains('theme-transition')).toBe(true)
-
-    vi.advanceTimersByTime(400)
-    await wrapper.vm.$nextTick()
-
-    expect(document.documentElement.classList.contains('theme-transition')).toBe(false)
-    // 主题状态本身不受动画清理影响
-    expect(document.body.classList.contains('theme-dark')).toBe(true)
+    // 偶数次切换回到日间，主题状态正确且无动画类残留
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(localStorage.getItem(THEME_KEY)).toBe('light')
   })
 
   it('刷新后自动恢复上次选择的夜间模式', async () => {
@@ -495,5 +493,70 @@ describe('护眼绿主题（扩展主题入口）', () => {
     expect(document.body.classList.contains('theme-eye-care')).toBe(false)
     expect(eyeCareSwitch.classes()).not.toContain('ant-switch-checked')
     expect(wrapper.find('.theme-tag').text()).toBe('护眼绿')
+  })
+})
+
+describe('护眼主题内容区背景（主题定义值同步）', () => {
+  const bgLayout = () => document.body.style.getPropertyValue('--theme-bg-layout')
+  const bgContainer = () => document.body.style.getPropertyValue('--theme-bg-container')
+
+  it('开启护眼模式后内容区背景变量等于该主题定义值', async () => {
+    const wrapper = await mountApp('/settings')
+
+    await wrapper.find('.eye-care-switch').trigger('click')
+
+    expect(bgLayout()).toBe(THEMES.eyeCare.palette.bgLayout)
+    expect(bgContainer()).toBe(THEMES.eyeCare.palette.bgContainer)
+  })
+
+  it('从护眼模式切到护眼绿时背景变量即时更新为新主题定义值，无旧值残留', async () => {
+    const wrapper = await mountApp()
+
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼模式')
+    expect(bgLayout()).toBe(THEMES.eyeCare.palette.bgLayout)
+
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼绿')
+
+    expect(document.body.classList.contains('theme-eye-green')).toBe(true)
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(bgLayout()).toBe(THEMES.eyeGreen.palette.bgLayout)
+    expect(bgContainer()).toBe(THEMES.eyeGreen.palette.bgContainer)
+  })
+
+  it('从护眼绿切回护眼模式时背景变量即时更新，无需刷新', async () => {
+    const wrapper = await mountApp()
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼绿')
+    expect(bgLayout()).toBe(THEMES.eyeGreen.palette.bgLayout)
+
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼模式')
+
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+    expect(bgLayout()).toBe(THEMES.eyeCare.palette.bgLayout)
+    expect(bgContainer()).toBe(THEMES.eyeCare.palette.bgContainer)
+  })
+
+  it('关闭护眼模式恢复原主题后，背景变量同步恢复到该主题定义值', async () => {
+    const wrapper = await mountApp('/settings')
+
+    await themeButton(wrapper).trigger('click') // 日间 → 夜间
+    await wrapper.find('.eye-care-switch').trigger('click') // 开启护眼
+    expect(bgLayout()).toBe(THEMES.eyeCare.palette.bgLayout)
+
+    await wrapper.find('.eye-care-switch').trigger('click') // 关闭护眼，回到夜间
+    expect(document.body.classList.contains('theme-dark')).toBe(true)
+    expect(bgLayout()).toBe(THEMES.dark.palette.bgLayout)
+  })
+
+  it('刷新后按持久化的护眼主题恢复背景变量', async () => {
+    vi.stubGlobal('localStorage', createStorage({ [THEME_KEY]: 'eyeGreen' }))
+
+    await mountApp()
+
+    expect(bgLayout()).toBe(THEMES.eyeGreen.palette.bgLayout)
+    expect(bgContainer()).toBe(THEMES.eyeGreen.palette.bgContainer)
   })
 })

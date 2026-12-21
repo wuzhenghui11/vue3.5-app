@@ -137,6 +137,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/IsAttributeView.vue'),
       meta: { title: 'is 属性动态组件' },
     },
+    {
+      path: '/component/prop-destructure',
+      name: 'component-prop-destructure',
+      component: () => import('@/views/component-demos/PropDestructureView.vue'),
+      meta: { title: '解构 prop 的响应性' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',

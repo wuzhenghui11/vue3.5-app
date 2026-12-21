@@ -305,4 +305,33 @@ describe('App 导航菜单（Ant Design 版）', () => {
       window.innerWidth = originWidth
     }
   })
+
+  it('新增的解构 prop demo 可通过路由访问并正确渲染', async () => {
+    const wrapper = await mountApp()
+
+    await router.push('/component/prop-destructure')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/component/prop-destructure')
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.app-content').text()).toContain('解构 prop 的响应性')
+    expect(wrapper.find('.row.bad').text()).toContain('当前值：0')
+
+    const selectedHrefs = wrapper
+      .findAll('.ant-menu-item-selected a')
+      .map((item) => item.attributes('href'))
+    expect(selectedHrefs).toContain('/component/prop-destructure')
+
+    // 点击父组件按钮：错误写法停在旧值，两种正确写法都跟着更新
+    const addButton = wrapper.findAll('button').find((btn) => btn.text().includes('count + 1'))
+    expect(addButton, '找不到 count + 1 按钮').toBeTruthy()
+    await addButton.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('.row.bad').text()).toContain('当前值：0')
+    for (const row of wrapper.findAll('.row.good')) {
+      expect(row.text()).toContain('当前值：1')
+    }
+  })
 })
