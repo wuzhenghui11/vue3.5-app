@@ -3,7 +3,13 @@ import { computed, ref, watch, provide, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { theme as antdTheme } from 'ant-design-vue'
 import MenuItems from './components/nav/MenuItems.vue'
-import { THEMES, THEME_KEYS, THEME_LABELS, THEME_MENU_GROUPS } from './theme/themes'
+import {
+  THEMES,
+  THEME_KEYS,
+  THEME_LABELS,
+  THEME_MENU_GROUPS,
+  TOGGLE_THEME_KEYS,
+} from './theme/themes'
 
 const route = useRoute()
 const router = useRouter()
@@ -64,6 +70,12 @@ const selectedExtraThemeKeys = computed(() =>
 const themeMenuLabel = '更多主题色'
 
 function onThemeMenuSelect({ key }) {
+  // 开关型主题（护眼）：与系统设置共用 setEyeCare，点击在启用 / 关闭之间切换，
+  // 关闭时恢复启用前的主题，保证顶部菜单与设置页状态始终一致。
+  if (TOGGLE_THEME_KEYS.has(key)) {
+    setEyeCare(!eyeCareEnabled.value)
+    return
+  }
   if (themeMode.value !== key) setTheme(key)
 }
 
@@ -668,7 +680,11 @@ function onContentWheel(event) {
                 :key="group.key"
                 :title="group.label"
               >
-                <a-menu-item v-for="key in group.themes" :key="key" class="theme-menu-item">
+                <a-menu-item
+                  v-for="key in group.themes"
+                  :key="key"
+                  :class="['theme-menu-item', { 'theme-menu-item-toggle': group.toggle }]"
+                >
                   <!-- 色块直接取主题主色，新增主题自动生效 -->
                   <span
                     class="theme-swatch"
@@ -676,6 +692,10 @@ function onContentWheel(event) {
                     aria-hidden="true"
                   ></span>
                   <span>{{ THEME_LABELS[key] }}</span>
+                  <!-- 开关型主题显示当前启用状态，与设置页开关文案一致 -->
+                  <span v-if="group.toggle" class="theme-toggle-state">
+                    {{ eyeCareEnabled ? '开' : '关' }}
+                  </span>
                 </a-menu-item>
               </a-menu-item-group>
             </a-menu>
@@ -1061,6 +1081,15 @@ body.is-resizing-sider .sider-resizer::after {
   gap: 8px;
 }
 
+/* 开关型主题（护眼）的「开 / 关」状态：跟随文字颜色，弱化显示 */
+.theme-menu-overlay .theme-toggle-state {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 12px;
+  color: inherit;
+  opacity: 0.65;
+}
+
 .theme-swatch {
   display: inline-block;
   flex: 0 0 auto;
@@ -1200,16 +1229,6 @@ body.theme-dark .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #8c8c8c;
 }
 
-/* 菜单 tooltip 夜间配色 */
-body.theme-dark .menu-tooltip .ant-tooltip-inner {
-  color: #f0f0f0;
-  background-color: #1f1f1f;
-}
-
-body.theme-dark .menu-tooltip .ant-tooltip-arrow::before {
-  background: #1f1f1f;
-}
-
 /* ---------------- 暖阳主题：自定义样式部分 ----------------
  * antd 组件由 ConfigProvider 的 token 接管（琥珀橙主色 + 奶油底色），
  * 这里只覆盖手写的固定色值。色板见 src/theme/themes.js 的 warm.palette。
@@ -1332,16 +1351,6 @@ body.theme-warm .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #c2a887;
 }
 
-/* 菜单 tooltip 暖阳配色 */
-body.theme-warm .menu-tooltip .ant-tooltip-inner {
-  color: #fff7ed;
-  background-color: #3d2b1f;
-}
-
-body.theme-warm .menu-tooltip .ant-tooltip-arrow::before {
-  background: #3d2b1f;
-}
-
 /* ---------------- 护眼模式：自定义样式部分 ----------------
  * antd 组件由 ConfigProvider 的 token 接管（暖黄纸张底 + 琥珀棕主色），
  * 这里只覆盖手写的固定色值。色板见 src/theme/themes.js 的 eyeCare.palette。
@@ -1462,16 +1471,6 @@ body.theme-eye-care .app-sider::-webkit-scrollbar-thumb:hover,
 body.theme-eye-care .app-content::-webkit-scrollbar-thumb:hover,
 body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #b5a884;
-}
-
-/* 菜单 tooltip 护眼配色 */
-body.theme-eye-care .menu-tooltip .ant-tooltip-inner {
-  color: #faf6e8;
-  background-color: #453f30;
-}
-
-body.theme-eye-care .menu-tooltip .ant-tooltip-arrow::before {
-  background: #453f30;
 }
 
 /* ---------------- 主题切换过渡 ----------------

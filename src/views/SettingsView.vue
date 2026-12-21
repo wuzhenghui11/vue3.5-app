@@ -23,7 +23,7 @@
         <div class="setting-text">
           <div class="setting-name">当前主题</div>
           <a-typography-text type="secondary" class="setting-desc">
-            日间 / 夜间通过顶部按钮切换，暖阳等扩展主题通过顶部「更多主题色」菜单选择。
+            日间 / 夜间通过顶部按钮切换，暖阳等扩展主题与护眼模式均可通过顶部「更多主题色」菜单切换。
           </a-typography-text>
         </div>
         <a-tag class="theme-tag">{{ currentThemeLabel }}</a-tag>

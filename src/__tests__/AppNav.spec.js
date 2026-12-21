@@ -117,6 +117,19 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(childHrefs).toContain('/computed/list')
   })
 
+  it('菜单名称通过原生 title 完整展示，不再使用自定义 tooltip', async () => {
+    const wrapper = await mountApp()
+    const computedMenu = findSubMenu(wrapper, 'Computed 总览')
+    const groupTitle = computedMenu.find('.menu-title-wrap')
+    const basicLink = computedMenu.find('a[href="/computed/basic"]')
+    const overviewLink = computedMenu.find('.ant-menu-item a[href="/computed"]')
+
+    expect(groupTitle.attributes('title')).toBe(groupTitle.text())
+    expect(basicLink.attributes('title')).toBe(basicLink.text())
+    expect(overviewLink.attributes('title')).toBe(`总览 · ${groupTitle.text()}`)
+    expect(wrapper.find('.menu-tooltip').exists()).toBe(false)
+  })
+
   it('逐个点击菜单项都能切换路由并高亮', async () => {
     const wrapper = await mountApp()
     const hrefs = uniqueHrefs(wrapper)

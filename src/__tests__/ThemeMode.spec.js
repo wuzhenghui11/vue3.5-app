@@ -355,3 +355,71 @@ describe('护眼模式（系统设置）', () => {
     }
   })
 })
+
+describe('护眼主题（顶部主题菜单入口）', () => {
+  function eyeCareMenuItem() {
+    return themeMenuItems().find((el) => el.textContent.includes('护眼模式'))
+  }
+
+  it('顶部主题菜单包含护眼主题入口，默认显示关闭', async () => {
+    const wrapper = await mountApp()
+
+    await openThemeMenu(wrapper)
+
+    const overlay = document.querySelector('.theme-menu-overlay')
+    expect(overlay.textContent).toContain('护眼主题')
+    expect(eyeCareMenuItem()).toBeTruthy()
+    expect(eyeCareMenuItem().querySelector('.theme-toggle-state').textContent.trim()).toBe('关')
+  })
+
+  it('点击护眼主题入口开启护眼，菜单项高亮并显示开启', async () => {
+    const wrapper = await mountApp()
+
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼模式')
+
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+    expect(localStorage.getItem(THEME_KEY)).toBe('eyeCare')
+
+    await openThemeMenu(wrapper)
+    expect(eyeCareMenuItem().classList.contains('ant-dropdown-menu-item-selected')).toBe(true)
+    expect(eyeCareMenuItem().querySelector('.theme-toggle-state').textContent.trim()).toBe('开')
+  })
+
+  it('再次点击护眼主题入口关闭护眼并恢复开启前的主题', async () => {
+    const wrapper = await mountApp()
+
+    // 先切到夜间，作为关闭护眼后应恢复的主题
+    await themeButton(wrapper).trigger('click')
+    expect(localStorage.getItem(LAST_THEME_KEY)).toBe('dark')
+
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼模式') // 开启
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼模式') // 关闭
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(document.body.classList.contains('theme-dark')).toBe(true)
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark')
+  })
+
+  it('顶部菜单与系统设置护眼开关状态双向同步', async () => {
+    const wrapper = await mountApp('/settings')
+    const eyeCareSwitch = wrapper.find('.eye-care-switch')
+
+    // 通过顶部菜单开启 → 设置页开关与当前主题标签同步
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼模式')
+    expect(eyeCareSwitch.classes()).toContain('ant-switch-checked')
+    expect(wrapper.find('.theme-tag').text()).toBe('护眼模式')
+
+    // 通过系统设置关闭 → 菜单项同步为关闭
+    await eyeCareSwitch.trigger('click')
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+
+    await openThemeMenu(wrapper)
+    expect(eyeCareMenuItem().classList.contains('ant-dropdown-menu-item-selected')).toBe(false)
+    expect(eyeCareMenuItem().querySelector('.theme-toggle-state').textContent.trim()).toBe('关')
+  })
+})

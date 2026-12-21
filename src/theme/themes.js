@@ -170,6 +170,9 @@ export const THEME_KEYS = Object.keys(THEMES)
  * 暖阳等独立主题统一走这里配置：
  * 新增主题时只需 1) 在 THEMES 中补充色值配置，2) 把 key 追加到对应分组的 themes，
  * 菜单会自动渲染（含分组标题、色块、选中态），无需改动 App.vue 的菜单模板。
+ *
+ * 分组可标记 toggle: true 表示「开关型」主题（如护眼）：点击在启用 / 关闭之间切换，
+ * 关闭时恢复启用前的主题，与系统设置里的护眼开关共用同一套逻辑。
  */
 export const THEME_MENU_GROUPS = [
   {
@@ -177,4 +180,15 @@ export const THEME_MENU_GROUPS = [
     label: '暖阳色系',
     themes: ['warm'],
   },
+  {
+    key: 'eyeCare',
+    label: '护眼主题',
+    themes: ['eyeCare'],
+    toggle: true,
+  },
 ]
+
+/** 开关型主题 key 集合：这些项点击时切换启用状态，而非直接选中 */
+export const TOGGLE_THEME_KEYS = new Set(
+  THEME_MENU_GROUPS.filter((group) => group.toggle).flatMap((group) => group.themes),
+)
