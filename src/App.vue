@@ -957,7 +957,6 @@ function onContentWheel(event) {
   flex: 0 0 auto;
   width: 16px;
   height: 16px;
-  vertical-align: middle;
 }
 
 /* 主题切换按钮：推到顶部栏右侧，图标同样用 flex 精确居中 */
