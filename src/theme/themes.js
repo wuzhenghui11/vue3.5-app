@@ -11,6 +11,7 @@ export const THEME_LABELS = {
   dark: '夜间',
   warm: '暖阳',
   eyeCare: '护眼模式',
+  eyeGreen: '护眼绿',
 }
 
 export const THEMES = {
@@ -158,6 +159,51 @@ export const THEMES = {
       tooltipText: '#faf6e8',
     },
   },
+
+  eyeGreen: {
+    label: THEME_LABELS.eyeGreen,
+    algorithm: 'default',
+    /**
+     * 护眼绿：柔和鼠尾草绿底色 + 低饱和墨绿主色，规避高蓝光色相；
+     * 正文为深绿灰而非纯黑，对比度约 10:1、次要文字约 5:1，久看不刺眼且满足 WCAG AA。
+     */
+    token: {
+      colorPrimary: '#4a7c59',
+      colorInfo: '#4a7c59',
+      colorLink: '#4a7c59',
+      colorLinkHover: '#3b6649',
+      colorLinkActive: '#2e5239',
+      colorBgLayout: '#eef4ec',
+      colorBgContainer: '#f7faf5',
+      colorBgElevated: '#ffffff',
+      colorBorder: '#d4e2d0',
+      colorBorderSecondary: '#e0ebe0',
+      colorText: '#2f3d33',
+      colorTextSecondary: '#536557',
+    },
+    cssClass: 'theme-eye-green',
+    palette: {
+      primary: '#4a7c59',
+      primaryHover: '#3b6649',
+      primaryActive: '#2e5239',
+      primaryDisabled: '#a8c0ae',
+      bgLayout: '#eef4ec',
+      bgContainer: '#f7faf5',
+      bgHover: '#e4efdf',
+      bgSelected: '#d7e8d0',
+      bgSelectedHover: '#c6dcc0',
+      text: '#2f3d33',
+      textSecondary: '#536557',
+      textMuted: '#6b7d6e',
+      textDisabled: '#a3b1a5',
+      border: '#d4e2d0',
+      borderSecondary: '#e0ebe0',
+      scrollThumb: '#b8cbb6',
+      scrollTrack: '#eef4ec',
+      tooltipBg: '#2f3d33',
+      tooltipText: '#f2f7f0',
+    },
+  },
 }
 
 /** 全部主题 key，用于校验本地存储中的主题偏好 */
@@ -179,6 +225,11 @@ export const THEME_MENU_GROUPS = [
     key: 'warm',
     label: '暖阳色系',
     themes: ['warm'],
+  },
+  {
+    key: 'eyeGreen',
+    label: '护眼绿色系',
+    themes: ['eyeGreen'],
   },
   {
     key: 'eyeCare',

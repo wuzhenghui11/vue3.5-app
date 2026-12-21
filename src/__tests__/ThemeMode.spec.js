@@ -46,7 +46,7 @@ function createStorage(initial = {}) {
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', createStorage())
-  document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care')
+  document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care', 'theme-eye-green')
   document.documentElement.classList.remove('theme-transition')
   // 清理上一个用例遗留的主题菜单浮层
   document.querySelectorAll('.theme-menu-overlay').forEach((el) => el.remove())
@@ -421,5 +421,79 @@ describe('护眼主题（顶部主题菜单入口）', () => {
     await openThemeMenu(wrapper)
     expect(eyeCareMenuItem().classList.contains('ant-dropdown-menu-item-selected')).toBe(false)
     expect(eyeCareMenuItem().querySelector('.theme-toggle-state').textContent.trim()).toBe('关')
+  })
+})
+
+describe('护眼绿主题（扩展主题入口）', () => {
+  async function switchToEyeGreen(wrapper) {
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('护眼绿')
+  }
+
+  it('顶部扩展主题菜单展示护眼绿分组、色块与文案', async () => {
+    const wrapper = await mountApp()
+
+    await openThemeMenu(wrapper)
+
+    const overlay = document.querySelector('.theme-menu-overlay')
+    expect(overlay.textContent).toContain('护眼绿色系')
+    expect(overlay.textContent).toContain('护眼绿')
+    const item = themeMenuItems().find((el) => el.textContent.includes('护眼绿'))
+    expect(item).toBeTruthy()
+    expect(item.querySelector('.theme-swatch')).toBeTruthy()
+  })
+
+  it('选择护眼绿后应用配色、持久化并高亮菜单项', async () => {
+    const wrapper = await mountApp()
+
+    await switchToEyeGreen(wrapper)
+
+    expect(document.body.classList.contains('theme-eye-green')).toBe(true)
+    expect(document.body.classList.contains('theme-warm')).toBe(false)
+    expect(localStorage.getItem(THEME_KEY)).toBe('eyeGreen')
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
+
+    await openThemeMenu(wrapper)
+    const selected = document.querySelector('.theme-menu-overlay .ant-dropdown-menu-item-selected')
+    expect(selected.textContent).toContain('护眼绿')
+  })
+
+  it('刷新后自动恢复护眼绿主题', async () => {
+    vi.stubGlobal('localStorage', createStorage({ [THEME_KEY]: 'eyeGreen' }))
+
+    const wrapper = await mountApp()
+
+    expect(document.body.classList.contains('theme-eye-green')).toBe(true)
+    await openThemeMenu(wrapper)
+    const selected = document.querySelector('.theme-menu-overlay .ant-dropdown-menu-item-selected')
+    expect(selected.textContent).toContain('护眼绿')
+  })
+
+  it('护眼绿主题在多个页面均保持配色状态', async () => {
+    const wrapper = await mountApp()
+    await switchToEyeGreen(wrapper)
+
+    for (const path of ['/computed/basic', '/form/complex', '/list/keyed']) {
+      await router.push(path)
+      await flushPromises()
+
+      expect(document.body.classList.contains('theme-eye-green')).toBe(true)
+      expect(wrapper.find('.app-content').exists()).toBe(true)
+      expect(wrapper.find('.app-content').text().length).toBeGreaterThan(0)
+    }
+  }, 10000)
+
+  it('护眼模式下选择护眼绿会自动退出护眼，无样式残留', async () => {
+    const wrapper = await mountApp('/settings')
+    const eyeCareSwitch = wrapper.find('.eye-care-switch')
+    await eyeCareSwitch.trigger('click')
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+
+    await switchToEyeGreen(wrapper)
+
+    expect(document.body.classList.contains('theme-eye-green')).toBe(true)
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(eyeCareSwitch.classes()).not.toContain('ant-switch-checked')
+    expect(wrapper.find('.theme-tag').text()).toBe('护眼绿')
   })
 })

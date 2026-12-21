@@ -90,7 +90,7 @@ const themeConfig = computed(() => ({
 
 function applyThemeClass(mode) {
   if (typeof document === 'undefined') return
-  document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care')
+  document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care', 'theme-eye-green')
   const cssClass = THEMES[mode]?.cssClass
   if (cssClass) document.body.classList.add(cssClass)
 }
@@ -145,7 +145,7 @@ onUnmounted(() => {
   clearTimeout(themeTransitionTimer)
   if (typeof document !== 'undefined') {
     document.documentElement.classList.remove('theme-transition')
-    document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care')
+    document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care', 'theme-eye-green')
   }
 })
 
@@ -1106,6 +1106,10 @@ body.theme-warm .theme-swatch {
   border-color: rgba(61, 43, 31, 0.2);
 }
 
+body.theme-eye-green .theme-swatch {
+  border-color: rgba(47, 61, 51, 0.2);
+}
+
 /* ---------------- 夜间模式：自定义样式部分 ----------------
  * antd 组件由 ConfigProvider 的 darkAlgorithm 接管，这里只覆盖手写的固定色值。
  * 配色与 antd 暗色主题保持一致：#141414 容器底、#1f1f1f 面板、#303030 边框。
@@ -1470,6 +1474,128 @@ body.theme-eye-care .app-sider::-webkit-scrollbar-thumb:hover,
 body.theme-eye-care .app-content::-webkit-scrollbar-thumb:hover,
 body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #b5a884;
+}
+
+/* ---------------- 护眼绿主题：自定义样式部分 ----------------
+ * antd 组件由 ConfigProvider 的 token 接管（柔和鼠尾草绿底 + 墨绿主色），
+ * 这里只覆盖手写的固定色值。色板见 src/theme/themes.js 的 eyeGreen.palette。
+ */
+body.theme-eye-green {
+  color-scheme: light;
+  background: #eef4ec;
+}
+
+body.theme-eye-green .app-sider,
+body.theme-eye-green .app-brand,
+body.theme-eye-green .app-header {
+  background: #f7faf5;
+}
+
+body.theme-eye-green .app-sider {
+  border-right-color: #d4e2d0;
+}
+
+body.theme-eye-green .app-header {
+  border-bottom-color: #d4e2d0;
+}
+
+body.theme-eye-green .app-brand {
+  color: #4a7c59;
+  border-bottom-color: #d4e2d0;
+}
+
+body.theme-eye-green .app-layout,
+body.theme-eye-green .app-content {
+  background: #eef4ec;
+}
+
+/* 菜单：默认 / 悬浮 / 激活 */
+body.theme-eye-green .app-menu {
+  background: transparent;
+}
+
+body.theme-eye-green .app-menu .ant-menu-item,
+body.theme-eye-green .app-menu .ant-menu-submenu-title {
+  color: #2f3d33;
+}
+
+body.theme-eye-green .app-menu .ant-menu-item:hover,
+body.theme-eye-green .app-menu .ant-menu-submenu-title:hover {
+  color: #3b6649;
+  background-color: #e4efdf;
+}
+
+body.theme-eye-green .app-menu .ant-menu-item-selected {
+  color: #3b6649;
+  background-color: #d7e8d0;
+}
+
+body.theme-eye-green .app-menu .ant-menu-item-selected:hover {
+  color: #2e5239;
+  background-color: #c6dcc0;
+}
+
+body.theme-eye-green .app-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: #3b6649;
+}
+
+body.theme-eye-green .app-menu .ant-menu-submenu-arrow {
+  color: #6b7d6e;
+}
+
+/* 面包屑 */
+body.theme-eye-green .crumb-link {
+  color: #4a7c59;
+}
+
+body.theme-eye-green .crumb-link:hover {
+  color: #3b6649;
+}
+
+body.theme-eye-green .crumb-text {
+  color: #536557;
+}
+
+body.theme-eye-green .crumb-current {
+  color: #6b7d6e;
+}
+
+body.theme-eye-green .app-breadcrumb-bar .ant-breadcrumb-separator {
+  color: #b8cbb6;
+}
+
+/* 代码块与浅灰输出区 */
+body.theme-eye-green pre,
+body.theme-eye-green code,
+body.theme-eye-green .code {
+  background: #e9f2e4 !important;
+  color: #2f3d33;
+  border-color: #d4e2d0 !important;
+}
+
+/* 滚动条 */
+body.theme-eye-green .app-sider,
+body.theme-eye-green .app-content,
+body.theme-eye-green .app-scroll {
+  scrollbar-color: #b8cbb6 #eef4ec;
+}
+
+body.theme-eye-green .app-sider::-webkit-scrollbar-track,
+body.theme-eye-green .app-content::-webkit-scrollbar-track,
+body.theme-eye-green .app-scroll::-webkit-scrollbar-track {
+  background: #eef4ec;
+}
+
+body.theme-eye-green .app-sider::-webkit-scrollbar-thumb,
+body.theme-eye-green .app-content::-webkit-scrollbar-thumb,
+body.theme-eye-green .app-scroll::-webkit-scrollbar-thumb {
+  background: #b8cbb6;
+}
+
+body.theme-eye-green .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-eye-green .app-content::-webkit-scrollbar-thumb:hover,
+body.theme-eye-green .app-scroll::-webkit-scrollbar-thumb:hover {
+  background: #9eb89b;
 }
 
 /* ---------------- 主题切换过渡 ----------------
