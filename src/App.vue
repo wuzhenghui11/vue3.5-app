@@ -3,11 +3,12 @@ import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { theme as antdTheme } from 'ant-design-vue'
 import MenuItems from './components/nav/MenuItems.vue'
+import { THEMES, THEME_LABELS, THEME_ORDER } from './theme/themes'
 
 const route = useRoute()
 const router = useRouter()
 
-// ---------------- 日间 / 夜间模式 ----------------
+// ---------------- 主题（日间 / 夜间 / 暖阳） ----------------
 const THEME_STORAGE_KEY = 'vue-app:theme-mode'
 // 切换时的全局过渡时长，控制在 300–500ms 之间
 const THEME_TRANSITION_MS = 400
@@ -17,33 +18,52 @@ let themeTransitionTimer = null
 function loadThemeMode() {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY)
-    if (saved === 'dark' || saved === 'light') return saved
+    if (THEME_ORDER.includes(saved)) return saved
   } catch {
     // 隐私模式下本地存储不可用，按日间模式处理
   }
   return 'light'
 }
 
-const isDark = ref(loadThemeMode() === 'dark')
+const themeMode = ref(loadThemeMode())
+const currentTheme = computed(() => THEMES[themeMode.value])
+const isDark = computed(() => themeMode.value === 'dark')
 
-// antd 组件通过算法切换主题；自定义样式通过 body.theme-dark 类切换
+/** 下一次点击要切换到的主题（日间 → 夜间 → 暖阳 → 日间） */
+const nextThemeMode = computed(() => {
+  const index = THEME_ORDER.indexOf(themeMode.value)
+  return THEME_ORDER[(index + 1) % THEME_ORDER.length]
+})
+
+const themeButtonLabel = computed(() => {
+  const next = nextThemeMode.value
+  return next === 'warm' ? `切换到${THEME_LABELS[next]}主题` : `切换到${THEME_LABELS[next]}模式`
+})
+
+// antd 组件通过算法 / token 切换主题；自定义样式通过 body 上的主题类切换
 const themeConfig = computed(() => ({
-  algorithm: isDark.value ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+  algorithm:
+    currentTheme.value.algorithm === 'dark'
+      ? antdTheme.darkAlgorithm
+      : antdTheme.defaultAlgorithm,
+  token: currentTheme.value.token,
 }))
 
-function applyThemeClass(dark) {
+function applyThemeClass(mode) {
   if (typeof document === 'undefined') return
-  document.body.classList.toggle('theme-dark', dark)
+  document.body.classList.remove('theme-dark', 'theme-warm')
+  const cssClass = THEMES[mode]?.cssClass
+  if (cssClass) document.body.classList.add(cssClass)
 }
 
 // 首屏同步应用，避免先渲染日间再闪一下
-applyThemeClass(isDark.value)
+applyThemeClass(themeMode.value)
 
-function setTheme(dark) {
-  isDark.value = dark
-  applyThemeClass(dark)
+function setTheme(mode) {
+  themeMode.value = mode
+  applyThemeClass(mode)
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light')
+    localStorage.setItem(THEME_STORAGE_KEY, mode)
   } catch {
     // 写入失败不影响切换本身
   }
@@ -58,7 +78,7 @@ function setTheme(dark) {
 }
 
 function toggleTheme() {
-  setTheme(!isDark.value)
+  setTheme(nextThemeMode.value)
 }
 
 onUnmounted(() => {
@@ -66,7 +86,7 @@ onUnmounted(() => {
   clearTimeout(themeTransitionTimer)
   if (typeof document !== 'undefined') {
     document.documentElement.classList.remove('theme-transition')
-    document.body.classList.remove('theme-dark')
+    document.body.classList.remove('theme-dark', 'theme-warm')
   }
 })
 
@@ -476,18 +496,18 @@ function onContentWheel(event) {
         </a-button>
         <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
 
-        <!-- 一键切换日间 / 夜间模式 -->
+        <!-- 一键切换主题：日间 → 夜间 → 暖阳 → 日间 -->
         <a-button
           type="text"
           class="theme-toggle"
-          :title="isDark ? '切换到日间模式' : '切换到夜间模式'"
-          :aria-label="isDark ? '切换到日间模式' : '切换到夜间模式'"
+          :title="themeButtonLabel"
+          :aria-label="themeButtonLabel"
           :aria-pressed="String(isDark)"
           @click="toggleTheme"
         >
-          <!-- 日间显示月亮，夜间显示太阳，均用 SVG 保证几何居中 -->
+          <!-- 图标表示「下一次要切换到的主题」，均用 SVG 保证几何居中 -->
           <svg
-            v-if="!isDark"
+            v-if="nextThemeMode === 'dark'"
             class="theme-icon"
             viewBox="0 0 16 16"
             width="16"
@@ -504,7 +524,7 @@ function onContentWheel(event) {
             />
           </svg>
           <svg
-            v-else
+            v-else-if="nextThemeMode === 'warm'"
             class="theme-icon"
             viewBox="0 0 16 16"
             width="16"
@@ -518,6 +538,24 @@ function onContentWheel(event) {
               stroke="currentColor"
               stroke-width="1.4"
               stroke-linecap="round"
+            />
+          </svg>
+          <!-- 暖阳 → 日间：日出图标（地平线 + 半个太阳） -->
+          <svg
+            v-else
+            class="theme-icon"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M2 12h12M4.5 12a3.5 3.5 0 0 1 7 0M8 2.5v2M3.2 5.2l1.4 1.4M12.8 5.2l-1.4 1.4"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              fill="none"
             />
           </svg>
         </a-button>
@@ -971,6 +1009,134 @@ body.theme-dark .menu-tooltip .ant-tooltip-inner {
 
 body.theme-dark .menu-tooltip .ant-tooltip-arrow::before {
   background: #1f1f1f;
+}
+
+/* ---------------- 暖阳主题：自定义样式部分 ----------------
+ * antd 组件由 ConfigProvider 的 token 接管（琥珀橙主色 + 奶油底色），
+ * 这里只覆盖手写的固定色值。色板见 src/theme/themes.js 的 warm.palette。
+ */
+body.theme-warm {
+  color-scheme: light;
+  background: #fff8f0;
+}
+
+body.theme-warm .app-sider,
+body.theme-warm .app-brand,
+body.theme-warm .app-header {
+  background: #fffdf9;
+}
+
+body.theme-warm .app-sider {
+  border-right-color: #f0d9c2;
+}
+
+body.theme-warm .app-header {
+  border-bottom-color: #f0d9c2;
+}
+
+body.theme-warm .app-brand {
+  color: #c2410c;
+  border-bottom-color: #f0d9c2;
+}
+
+body.theme-warm .app-layout,
+body.theme-warm .app-content {
+  background: #fff8f0;
+}
+
+/* 菜单：默认 / 悬浮 / 激活 */
+body.theme-warm .app-menu {
+  background: transparent;
+}
+
+body.theme-warm .app-menu .ant-menu-item,
+body.theme-warm .app-menu .ant-menu-submenu-title {
+  color: #3d2b1f;
+}
+
+body.theme-warm .app-menu .ant-menu-item:hover,
+body.theme-warm .app-menu .ant-menu-submenu-title:hover {
+  color: #9a3412;
+  background-color: #fff1e6;
+}
+
+body.theme-warm .app-menu .ant-menu-item-selected {
+  color: #9a3412;
+  background-color: #ffedd5;
+}
+
+body.theme-warm .app-menu .ant-menu-item-selected:hover {
+  color: #7c2d12;
+  background-color: #fed7aa;
+}
+
+body.theme-warm .app-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: #9a3412;
+}
+
+body.theme-warm .app-menu .ant-menu-submenu-arrow {
+  color: #8c7a6b;
+}
+
+/* 面包屑 */
+body.theme-warm .crumb-link {
+  color: #c2410c;
+}
+
+body.theme-warm .crumb-link:hover {
+  color: #9a3412;
+}
+
+body.theme-warm .crumb-text {
+  color: #6b5544;
+}
+
+body.theme-warm .crumb-current {
+  color: #8c7a6b;
+}
+
+body.theme-warm .app-breadcrumb-bar .ant-breadcrumb-separator {
+  color: #d9c3ab;
+}
+
+/* 代码块与浅灰输出区 */
+body.theme-warm pre,
+body.theme-warm code,
+body.theme-warm .code {
+  background: #fdf1e3 !important;
+  color: #3d2b1f;
+  border-color: #f0d9c2 !important;
+}
+
+/* 滚动条 */
+body.theme-warm .app-sider,
+body.theme-warm .app-scroll {
+  scrollbar-color: #d9c3ab #fff8f0;
+}
+
+body.theme-warm .app-sider::-webkit-scrollbar-track,
+body.theme-warm .app-scroll::-webkit-scrollbar-track {
+  background: #fff8f0;
+}
+
+body.theme-warm .app-sider::-webkit-scrollbar-thumb,
+body.theme-warm .app-scroll::-webkit-scrollbar-thumb {
+  background: #d9c3ab;
+}
+
+body.theme-warm .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-warm .app-scroll::-webkit-scrollbar-thumb:hover {
+  background: #c2a887;
+}
+
+/* 菜单 tooltip 暖阳配色 */
+body.theme-warm .menu-tooltip .ant-tooltip-inner {
+  color: #fff7ed;
+  background-color: #3d2b1f;
+}
+
+body.theme-warm .menu-tooltip .ant-tooltip-arrow::before {
+  background: #3d2b1f;
 }
 
 /* ---------------- 主题切换过渡 ----------------

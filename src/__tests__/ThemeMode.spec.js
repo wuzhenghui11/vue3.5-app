@@ -44,7 +44,7 @@ function createStorage(initial = {}) {
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', createStorage())
-  document.body.classList.remove('theme-dark')
+  document.body.classList.remove('theme-dark', 'theme-warm')
   document.documentElement.classList.remove('theme-transition')
 })
 
@@ -75,6 +75,7 @@ describe('夜间模式', () => {
     const wrapper = await mountApp()
 
     expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(document.body.classList.contains('theme-warm')).toBe(false)
     expect(themeButton(wrapper).exists()).toBe(true)
     expect(themeButton(wrapper).attributes('aria-pressed')).toBe('false')
     expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到夜间模式')
@@ -86,8 +87,10 @@ describe('夜间模式', () => {
     await themeButton(wrapper).trigger('click')
 
     expect(document.body.classList.contains('theme-dark')).toBe(true)
+    expect(document.body.classList.contains('theme-warm')).toBe(false)
     expect(themeButton(wrapper).attributes('aria-pressed')).toBe('true')
-    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
+    // 三主题循环：夜间之后是暖阳
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到暖阳主题')
     expect(localStorage.getItem(THEME_KEY)).toBe('dark')
     expect(document.documentElement.classList.contains('theme-transition')).toBe(true)
   })
@@ -129,5 +132,74 @@ describe('夜间模式', () => {
       expect(wrapper.find('.app-content').exists()).toBe(true)
       expect(wrapper.find('.app-content').text().length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('暖阳主题', () => {
+  it('连点两次进入暖阳主题，且不残留夜间样式', async () => {
+    const wrapper = await mountApp()
+    const button = themeButton(wrapper)
+
+    await button.trigger('click') // 日间 → 夜间
+    await button.trigger('click') // 夜间 → 暖阳
+
+    expect(document.body.classList.contains('theme-warm')).toBe(true)
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(button.attributes('aria-pressed')).toBe('false')
+    // 暖阳之后回到日间
+    expect(button.attributes('aria-label')).toBe('切换到日间模式')
+    expect(localStorage.getItem(THEME_KEY)).toBe('warm')
+  })
+
+  it('暖阳 → 日间完整循环，第三次点击恢复日间', async () => {
+    const wrapper = await mountApp()
+    const button = themeButton(wrapper)
+
+    await button.trigger('click')
+    await button.trigger('click')
+    await button.trigger('click')
+
+    expect(document.body.classList.contains('theme-warm')).toBe(false)
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(button.attributes('aria-pressed')).toBe('false')
+    expect(button.attributes('aria-label')).toBe('切换到夜间模式')
+    expect(localStorage.getItem(THEME_KEY)).toBe('light')
+  })
+
+  it('刷新后自动恢复上次选择的暖阳主题', async () => {
+    vi.stubGlobal('localStorage', createStorage({ [THEME_KEY]: 'warm' }))
+
+    const wrapper = await mountApp()
+
+    expect(document.body.classList.contains('theme-warm')).toBe(true)
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到日间模式')
+  })
+
+  it('暖阳主题下多个页面均保持配色状态', async () => {
+    const wrapper = await mountApp()
+    const button = themeButton(wrapper)
+    await button.trigger('click')
+    await button.trigger('click')
+
+    for (const path of ['/computed/basic', '/form/complex', '/list/keyed']) {
+      await router.push(path)
+      await flushPromises()
+
+      expect(document.body.classList.contains('theme-warm')).toBe(true)
+      expect(document.body.classList.contains('theme-dark')).toBe(false)
+      expect(wrapper.find('.app-content').exists()).toBe(true)
+      expect(wrapper.find('.app-content').text().length).toBeGreaterThan(0)
+    }
+  })
+
+  it('非法本地存储值回退到日间模式', async () => {
+    vi.stubGlobal('localStorage', createStorage({ [THEME_KEY]: 'unknown-theme' }))
+
+    const wrapper = await mountApp()
+
+    expect(document.body.classList.contains('theme-warm')).toBe(false)
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到夜间模式')
   })
 })
