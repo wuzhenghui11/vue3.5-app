@@ -10,6 +10,7 @@ export const THEME_LABELS = {
   light: '日间',
   dark: '夜间',
   warm: '暖阳',
+  eyeCare: '护眼模式',
 }
 
 export const THEMES = {
@@ -110,6 +111,51 @@ export const THEMES = {
       scrollTrack: '#fff8f0',
       tooltipBg: '#3d2b1f',
       tooltipText: '#fff7ed',
+    },
+  },
+
+  eyeCare: {
+    label: THEME_LABELS.eyeCare,
+    algorithm: 'default',
+    /**
+     * 护眼模式：暖黄纸张底色 + 琥珀棕主色，规避高蓝光色相；
+     * 文字不使用纯黑，正文对比度约 9:1、次要文字约 6:1，久看不刺眼且仍满足 WCAG AA。
+     */
+    token: {
+      colorPrimary: '#8a6a3b',
+      colorInfo: '#8a6a3b',
+      colorLink: '#8a6a3b',
+      colorLinkHover: '#74562d',
+      colorLinkActive: '#5f4624',
+      colorBgLayout: '#f5f0dc',
+      colorBgContainer: '#fbf8ea',
+      colorBgElevated: '#fffdf4',
+      colorBorder: '#e3d9bd',
+      colorBorderSecondary: '#ece3cb',
+      colorText: '#453f30',
+      colorTextSecondary: '#635c49',
+    },
+    cssClass: 'theme-eye-care',
+    palette: {
+      primary: '#8a6a3b',
+      primaryHover: '#74562d',
+      primaryActive: '#5f4624',
+      primaryDisabled: '#cbbfa5',
+      bgLayout: '#f5f0dc',
+      bgContainer: '#fbf8ea',
+      bgHover: '#f0e8cd',
+      bgSelected: '#eadfbf',
+      bgSelectedHover: '#e2d5b0',
+      text: '#453f30',
+      textSecondary: '#635c49',
+      textMuted: '#756e5b',
+      textDisabled: '#a9a08a',
+      border: '#e3d9bd',
+      borderSecondary: '#ece3cb',
+      scrollThumb: '#cfc3a4',
+      scrollTrack: '#f5f0dc',
+      tooltipBg: '#453f30',
+      tooltipText: '#faf6e8',
     },
   },
 }

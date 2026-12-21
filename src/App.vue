@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import { computed, ref, watch, provide, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { theme as antdTheme } from 'ant-design-vue'
 import MenuItems from './components/nav/MenuItems.vue'
@@ -8,8 +8,11 @@ import { THEMES, THEME_KEYS, THEME_LABELS, THEME_MENU_GROUPS } from './theme/the
 const route = useRoute()
 const router = useRouter()
 
-// ---------------- 主题（日间 / 夜间 / 暖阳） ----------------
+// ---------------- 主题（日间 / 夜间 / 暖阳 / 护眼模式） ----------------
 const THEME_STORAGE_KEY = 'vue-app:theme-mode'
+// 最近一次非护眼主题：关闭护眼模式时恢复到该主题
+const LAST_THEME_STORAGE_KEY = 'vue-app:last-theme'
+const EYE_CARE_THEME = 'eyeCare'
 // 切换时的全局过渡时长，控制在 300–500ms 之间
 const THEME_TRANSITION_MS = 400
 let themeTransitionTimer = null
@@ -25,9 +28,22 @@ function loadThemeMode() {
   return 'light'
 }
 
+/** 读取护眼模式之前使用的主题，供关闭护眼模式时恢复 */
+function loadLastTheme() {
+  try {
+    const saved = localStorage.getItem(LAST_THEME_STORAGE_KEY)
+    if (THEME_KEYS.includes(saved) && saved !== EYE_CARE_THEME) return saved
+  } catch {
+    // 隐私模式下本地存储不可用，按日间模式处理
+  }
+  return 'light'
+}
+
 const themeMode = ref(loadThemeMode())
+const lastTheme = ref(loadLastTheme())
 const currentTheme = computed(() => THEMES[themeMode.value])
 const isDark = computed(() => themeMode.value === 'dark')
+const eyeCareEnabled = computed(() => themeMode.value === EYE_CARE_THEME)
 
 /**
  * 日间 / 夜间是基础主题，只由顶部切换按钮负责（两个方向互相切换）。
@@ -62,7 +78,7 @@ const themeConfig = computed(() => ({
 
 function applyThemeClass(mode) {
   if (typeof document === 'undefined') return
-  document.body.classList.remove('theme-dark', 'theme-warm')
+  document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care')
   const cssClass = THEMES[mode]?.cssClass
   if (cssClass) document.body.classList.add(cssClass)
 }
@@ -75,6 +91,11 @@ function setTheme(mode) {
   applyThemeClass(mode)
   try {
     localStorage.setItem(THEME_STORAGE_KEY, mode)
+    // 记录最近一次非护眼主题，供关闭护眼模式时恢复
+    if (mode !== EYE_CARE_THEME) {
+      lastTheme.value = mode
+      localStorage.setItem(LAST_THEME_STORAGE_KEY, mode)
+    }
   } catch {
     // 写入失败不影响切换本身
   }
@@ -92,12 +113,27 @@ function toggleTheme() {
   setTheme(baseToggleTarget.value)
 }
 
+/**
+ * 护眼模式开关：开启时切入护眼主题，关闭时恢复到最近一次非护眼主题。
+ * 其他主题入口（顶部按钮 / 扩展主题菜单）选择主题时会自动离开护眼模式，互不冲突。
+ */
+function setEyeCare(enabled) {
+  if (enabled) {
+    if (!eyeCareEnabled.value) setTheme(EYE_CARE_THEME)
+  } else if (eyeCareEnabled.value) {
+    setTheme(lastTheme.value)
+  }
+}
+
+// 系统设置页通过 inject 读取 / 切换主题，避免跨层级传参
+provide('themeSettings', { themeMode, eyeCareEnabled, setEyeCare })
+
 onUnmounted(() => {
   // 卸载时清理定时器与全局类，避免影响其他页面/测试
   clearTimeout(themeTransitionTimer)
   if (typeof document !== 'undefined') {
     document.documentElement.classList.remove('theme-transition')
-    document.body.classList.remove('theme-dark', 'theme-warm')
+    document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care')
   }
 })
 
@@ -550,6 +586,25 @@ function onContentWheel(event) {
               stroke-width="1.4"
               stroke-linecap="round"
             />
+          </svg>
+          <!-- 护眼模式 → 日间：眼睛图标，提示关闭护眼并回到日间 -->
+          <svg
+            v-else-if="themeMode === 'eyeCare'"
+            class="theme-icon"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M1.6 8S3.9 3.9 8 3.9 14.4 8 14.4 8 12.1 12.1 8 12.1 1.6 8 1.6 8Z"
+              stroke="currentColor"
+              stroke-width="1.3"
+              stroke-linejoin="round"
+              fill="none"
+            />
+            <circle cx="8" cy="8" r="2.1" stroke="currentColor" stroke-width="1.3" fill="none" />
           </svg>
           <!-- 暖阳 → 日间：日出图标（地平线 + 半个太阳） -->
           <svg
@@ -1243,6 +1298,134 @@ body.theme-warm .menu-tooltip .ant-tooltip-inner {
 
 body.theme-warm .menu-tooltip .ant-tooltip-arrow::before {
   background: #3d2b1f;
+}
+
+/* ---------------- 护眼模式：自定义样式部分 ----------------
+ * antd 组件由 ConfigProvider 的 token 接管（暖黄纸张底 + 琥珀棕主色），
+ * 这里只覆盖手写的固定色值。色板见 src/theme/themes.js 的 eyeCare.palette。
+ */
+body.theme-eye-care {
+  color-scheme: light;
+  background: #f5f0dc;
+}
+
+body.theme-eye-care .app-sider,
+body.theme-eye-care .app-brand,
+body.theme-eye-care .app-header {
+  background: #fbf8ea;
+}
+
+body.theme-eye-care .app-sider {
+  border-right-color: #e3d9bd;
+}
+
+body.theme-eye-care .app-header {
+  border-bottom-color: #e3d9bd;
+}
+
+body.theme-eye-care .app-brand {
+  color: #8a6a3b;
+  border-bottom-color: #e3d9bd;
+}
+
+body.theme-eye-care .app-layout,
+body.theme-eye-care .app-content {
+  background: #f5f0dc;
+}
+
+/* 菜单：默认 / 悬浮 / 激活 */
+body.theme-eye-care .app-menu {
+  background: transparent;
+}
+
+body.theme-eye-care .app-menu .ant-menu-item,
+body.theme-eye-care .app-menu .ant-menu-submenu-title {
+  color: #453f30;
+}
+
+body.theme-eye-care .app-menu .ant-menu-item:hover,
+body.theme-eye-care .app-menu .ant-menu-submenu-title:hover {
+  color: #74562d;
+  background-color: #f0e8cd;
+}
+
+body.theme-eye-care .app-menu .ant-menu-item-selected {
+  color: #74562d;
+  background-color: #eadfbf;
+}
+
+body.theme-eye-care .app-menu .ant-menu-item-selected:hover {
+  color: #5f4624;
+  background-color: #e2d5b0;
+}
+
+body.theme-eye-care .app-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: #74562d;
+}
+
+body.theme-eye-care .app-menu .ant-menu-submenu-arrow {
+  color: #756e5b;
+}
+
+/* 面包屑 */
+body.theme-eye-care .crumb-link {
+  color: #8a6a3b;
+}
+
+body.theme-eye-care .crumb-link:hover {
+  color: #74562d;
+}
+
+body.theme-eye-care .crumb-text {
+  color: #635c49;
+}
+
+body.theme-eye-care .crumb-current {
+  color: #756e5b;
+}
+
+body.theme-eye-care .app-breadcrumb-bar .ant-breadcrumb-separator {
+  color: #cdbf9e;
+}
+
+/* 代码块与浅灰输出区 */
+body.theme-eye-care pre,
+body.theme-eye-care code,
+body.theme-eye-care .code {
+  background: #efe7cc !important;
+  color: #453f30;
+  border-color: #e3d9bd !important;
+}
+
+/* 滚动条 */
+body.theme-eye-care .app-sider,
+body.theme-eye-care .app-scroll {
+  scrollbar-color: #cfc3a4 #f5f0dc;
+}
+
+body.theme-eye-care .app-sider::-webkit-scrollbar-track,
+body.theme-eye-care .app-scroll::-webkit-scrollbar-track {
+  background: #f5f0dc;
+}
+
+body.theme-eye-care .app-sider::-webkit-scrollbar-thumb,
+body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb {
+  background: #cfc3a4;
+}
+
+body.theme-eye-care .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb:hover {
+  background: #b5a884;
+}
+
+/* 菜单 tooltip 护眼配色 */
+body.theme-eye-care .menu-tooltip .ant-tooltip-inner {
+  color: #faf6e8;
+  background-color: #453f30;
+}
+
+body.theme-eye-care .menu-tooltip .ant-tooltip-arrow::before {
+  background: #453f30;
 }
 
 /* ---------------- 主题切换过渡 ----------------

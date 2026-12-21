@@ -7,6 +7,7 @@ import App from '@/App.vue'
 import router from '@/router'
 
 const THEME_KEY = 'vue-app:theme-mode'
+const LAST_THEME_KEY = 'vue-app:last-theme'
 
 beforeAll(() => {
   // jsdom 未实现 matchMedia，antd 部分响应式组件依赖它
@@ -45,7 +46,7 @@ function createStorage(initial = {}) {
 
 beforeEach(() => {
   vi.stubGlobal('localStorage', createStorage())
-  document.body.classList.remove('theme-dark', 'theme-warm')
+  document.body.classList.remove('theme-dark', 'theme-warm', 'theme-eye-care')
   document.documentElement.classList.remove('theme-transition')
   // 清理上一个用例遗留的主题菜单浮层
   document.querySelectorAll('.theme-menu-overlay').forEach((el) => el.remove())
@@ -254,5 +255,103 @@ describe('暖阳主题（独立扩展主题入口）', () => {
     expect(document.body.classList.contains('theme-warm')).toBe(false)
     expect(document.body.classList.contains('theme-dark')).toBe(false)
     expect(themeButton(wrapper).attributes('aria-label')).toBe('切换到夜间模式')
+  })
+})
+
+describe('护眼模式（系统设置）', () => {
+  function eyeCareSwitch(wrapper) {
+    return wrapper.find('.eye-care-switch')
+  }
+
+  it('设置页提供护眼模式开关，默认关闭', async () => {
+    const wrapper = await mountApp('/settings')
+
+    expect(wrapper.text()).toContain('主题设置')
+    expect(eyeCareSwitch(wrapper).exists()).toBe(true)
+    expect(eyeCareSwitch(wrapper).classes()).not.toContain('ant-switch-checked')
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(wrapper.find('.theme-tag').text()).toBe('日间')
+  })
+
+  it('开启后应用护眼配色并持久化，关闭后恢复原主题', async () => {
+    const wrapper = await mountApp('/settings')
+
+    // 先切到夜间，作为关闭护眼模式后应恢复的主题
+    await themeButton(wrapper).trigger('click')
+    expect(localStorage.getItem(LAST_THEME_KEY)).toBe('dark')
+
+    await eyeCareSwitch(wrapper).trigger('click')
+
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(localStorage.getItem(THEME_KEY)).toBe('eyeCare')
+    // 护眼状态不覆盖「上一次非护眼主题」
+    expect(localStorage.getItem(LAST_THEME_KEY)).toBe('dark')
+    expect(eyeCareSwitch(wrapper).classes()).toContain('ant-switch-checked')
+    expect(wrapper.find('.theme-tag').text()).toBe('护眼模式')
+
+    await eyeCareSwitch(wrapper).trigger('click')
+
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(document.body.classList.contains('theme-dark')).toBe(true)
+    expect(localStorage.getItem(THEME_KEY)).toBe('dark')
+    expect(eyeCareSwitch(wrapper).classes()).not.toContain('ant-switch-checked')
+  })
+
+  it('重启后自动恢复护眼模式，关闭时回到上次主题', async () => {
+    vi.stubGlobal(
+      'localStorage',
+      createStorage({ [THEME_KEY]: 'eyeCare', [LAST_THEME_KEY]: 'warm' }),
+    )
+
+    const wrapper = await mountApp('/settings')
+
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+    expect(eyeCareSwitch(wrapper).classes()).toContain('ant-switch-checked')
+    expect(wrapper.find('.theme-tag').text()).toBe('护眼模式')
+
+    await eyeCareSwitch(wrapper).trigger('click')
+
+    expect(document.body.classList.contains('theme-warm')).toBe(true)
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(localStorage.getItem(THEME_KEY)).toBe('warm')
+  })
+
+  it('护眼模式下选择其他主题会自动退出护眼模式，无样式残留', async () => {
+    const wrapper = await mountApp('/settings')
+    await eyeCareSwitch(wrapper).trigger('click')
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+
+    // 扩展主题菜单：暖阳
+    await openThemeMenu(wrapper)
+    await clickThemeMenuItem('暖阳')
+
+    expect(document.body.classList.contains('theme-warm')).toBe(true)
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(eyeCareSwitch(wrapper).classes()).not.toContain('ant-switch-checked')
+
+    // 基础切换按钮：重新开启护眼后点击，应回到日间
+    await eyeCareSwitch(wrapper).trigger('click')
+    expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+
+    await themeButton(wrapper).trigger('click')
+
+    expect(document.body.classList.contains('theme-eye-care')).toBe(false)
+    expect(document.body.classList.contains('theme-dark')).toBe(false)
+    expect(localStorage.getItem(THEME_KEY)).toBe('light')
+  })
+
+  it('护眼模式在多个页面均保持配色状态', async () => {
+    const wrapper = await mountApp('/settings')
+    await eyeCareSwitch(wrapper).trigger('click')
+
+    for (const path of ['/', '/computed/basic', '/form/complex', '/list/keyed', '/settings']) {
+      await router.push(path)
+      await flushPromises()
+
+      expect(document.body.classList.contains('theme-eye-care')).toBe(true)
+      expect(wrapper.find('.app-content').exists()).toBe(true)
+      expect(wrapper.find('.app-content').text().length).toBeGreaterThan(0)
+    }
   })
 })

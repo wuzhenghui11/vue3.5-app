@@ -20,6 +20,13 @@ const router = createRouter({
       meta: { title: '关于' },
     },
     {
+      path: '/settings',
+      name: 'settings',
+      // 系统设置页：当前提供主题设置（护眼模式开关）
+      component: () => import('@/views/SettingsView.vue'),
+      meta: { title: '系统设置' },
+    },
+    {
       path: '/computed',
       name: 'computed',
       // route level code-splitting
