@@ -564,7 +564,12 @@ function onContentWheel(event) {
   background: #fff;
 }
 
-.app-menu {
+/*
+ * 关闭菜单自带的右边框：antd 的 .ant-menu-light.ant-menu-root.ant-menu-inline
+ * 权重为 3 个类，单写 .app-menu 会被覆盖，导致菜单深色边框与侧栏边框叠加，
+ * 视觉上比顶部栏的 1px 分割线更粗更深。这里提高权重确保覆盖生效。
+ */
+.app-sider .app-menu {
   border-inline-end: none;
 }
 
