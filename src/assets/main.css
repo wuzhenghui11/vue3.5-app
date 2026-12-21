@@ -1,5 +1,19 @@
 @import 'ant-design-vue/dist/reset.css';
 
+/*
+ * 页面根容器不参与滚动：竖向滚动交给各区域自己的滚动容器
+ * （左侧导航栏 / 主内容区各自独立滚动，互不传递）。
+ */
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
 #app {
   min-height: 100vh;
 }

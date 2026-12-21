@@ -717,7 +717,10 @@ function onContentWheel(event) {
 .app-layout {
   /* 顶部栏与侧栏头部共用的高度基准，保证两者水平基准线完全一致 */
   --app-header-height: 64px;
-  min-height: 100vh;
+  /* 整页高度锁定在视口内，滚动只发生在侧栏 / 内容区各自的容器里 */
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: #f5f5f5;
 }
 
@@ -728,6 +731,7 @@ function onContentWheel(event) {
   left: 0;
   bottom: 0;
   height: 100vh;
+  height: 100dvh;
   overflow-y: auto;
   overflow-x: hidden;
   /* 滚动到边界时不把滚动传递给页面主体 */
@@ -740,7 +744,9 @@ function onContentWheel(event) {
 /* 内容区为固定侧栏让出宽度（宽度由内联样式实时驱动） */
 .app-main {
   min-width: 0;
-  min-height: 100vh;
+  /* 与视口同高，内部再拆成「固定头部 + 可滚动内容」 */
+  height: 100%;
+  overflow: hidden;
   transition: margin-left 0.2s;
 }
 
@@ -956,7 +962,35 @@ function onContentWheel(event) {
 }
 
 .app-content {
+  /* 头部与面包屑固定，占满剩余高度并独立滚动 */
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* 滚动到边界时不把滚动链给页面根容器（禁止滚动冒泡 / 滚动链） */
+  overscroll-behavior: contain;
   padding: 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #bfbfbf #f0f0f0;
+}
+
+/* 内容区竖向滚动条：与侧栏保持一致的细滚动条样式 */
+.app-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.app-content::-webkit-scrollbar-track {
+  background: #f0f0f0;
+  border-radius: 4px;
+}
+
+.app-content::-webkit-scrollbar-thumb {
+  background: #bfbfbf;
+  border-radius: 4px;
+}
+
+.app-content::-webkit-scrollbar-thumb:hover {
+  background: #8c8c8c;
 }
 
 /* 横向滚动容器：只在子元素超宽时出现滚动条，内边距由外层 .app-content 保持 */
@@ -1143,21 +1177,25 @@ body.theme-dark .code {
 
 /* 滚动条 */
 body.theme-dark .app-sider,
+body.theme-dark .app-content,
 body.theme-dark .app-scroll {
   scrollbar-color: #595959 #141414;
 }
 
 body.theme-dark .app-sider::-webkit-scrollbar-track,
+body.theme-dark .app-content::-webkit-scrollbar-track,
 body.theme-dark .app-scroll::-webkit-scrollbar-track {
   background: #141414;
 }
 
 body.theme-dark .app-sider::-webkit-scrollbar-thumb,
+body.theme-dark .app-content::-webkit-scrollbar-thumb,
 body.theme-dark .app-scroll::-webkit-scrollbar-thumb {
   background: #595959;
 }
 
 body.theme-dark .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-dark .app-content::-webkit-scrollbar-thumb:hover,
 body.theme-dark .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #8c8c8c;
 }
@@ -1271,21 +1309,25 @@ body.theme-warm .code {
 
 /* 滚动条 */
 body.theme-warm .app-sider,
+body.theme-warm .app-content,
 body.theme-warm .app-scroll {
   scrollbar-color: #d9c3ab #fff8f0;
 }
 
 body.theme-warm .app-sider::-webkit-scrollbar-track,
+body.theme-warm .app-content::-webkit-scrollbar-track,
 body.theme-warm .app-scroll::-webkit-scrollbar-track {
   background: #fff8f0;
 }
 
 body.theme-warm .app-sider::-webkit-scrollbar-thumb,
+body.theme-warm .app-content::-webkit-scrollbar-thumb,
 body.theme-warm .app-scroll::-webkit-scrollbar-thumb {
   background: #d9c3ab;
 }
 
 body.theme-warm .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-warm .app-content::-webkit-scrollbar-thumb:hover,
 body.theme-warm .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #c2a887;
 }
@@ -1399,21 +1441,25 @@ body.theme-eye-care .code {
 
 /* 滚动条 */
 body.theme-eye-care .app-sider,
+body.theme-eye-care .app-content,
 body.theme-eye-care .app-scroll {
   scrollbar-color: #cfc3a4 #f5f0dc;
 }
 
 body.theme-eye-care .app-sider::-webkit-scrollbar-track,
+body.theme-eye-care .app-content::-webkit-scrollbar-track,
 body.theme-eye-care .app-scroll::-webkit-scrollbar-track {
   background: #f5f0dc;
 }
 
 body.theme-eye-care .app-sider::-webkit-scrollbar-thumb,
+body.theme-eye-care .app-content::-webkit-scrollbar-thumb,
 body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb {
   background: #cfc3a4;
 }
 
 body.theme-eye-care .app-sider::-webkit-scrollbar-thumb:hover,
+body.theme-eye-care .app-content::-webkit-scrollbar-thumb:hover,
 body.theme-eye-care .app-scroll::-webkit-scrollbar-thumb:hover {
   background: #b5a884;
 }
