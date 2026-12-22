@@ -490,4 +490,59 @@ describe('App 导航菜单（Ant Design 版）', () => {
       warnSpy.mockRestore()
     }
   })
+
+  it('新增的默认值工厂 demo 可通过路由访问，工厂独立与未包装共享均按预期表现', async () => {
+    const wrapper = await mountApp()
+
+    await router.push('/component/prop-defaults')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/component/prop-defaults')
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.app-content').text()).toContain('数组/对象默认值的工厂函数')
+    const selectedHrefs = wrapper
+      .findAll('.ant-menu-item-selected a')
+      .map((item) => item.attributes('href'))
+    expect(selectedHrefs).toContain('/component/prop-defaults')
+
+    const a = wrapper.find('.instance-a')
+    const b = wrapper.find('.instance-b')
+    expect(a.find('.tag-value').text()).toBe('vue / vite')
+    expect(b.find('.tag-value').text()).toBe('vue / vite')
+    expect(a.find('.profile-value').text()).toBe('访客 · Lv.1')
+    expect(b.find('.profile-value').text()).toBe('访客 · Lv.1')
+    expect(a.find('.legacy-value').text()).toContain('共 0 项')
+    expect(b.find('.legacy-value').text()).toContain('共 0 项')
+    expect(a.find('.model-value').text()).toBe('默认项')
+    expect(b.find('.model-value').text()).toBe('默认项')
+    expect(wrapper.find('.model-bound-a').text()).toContain('未传值')
+
+    // 工厂默认值：修改实例 A 只影响 A
+    await a.find('.add-tag').trigger('click')
+    await flushPromises()
+    expect(a.find('.tag-value').text()).toBe('vue / vite / 标签3')
+    expect(b.find('.tag-value').text()).toBe('vue / vite')
+
+    await a.find('.level-up').trigger('click')
+    await flushPromises()
+    expect(a.find('.profile-value').text()).toBe('访客 · Lv.2')
+    expect(b.find('.profile-value').text()).toBe('访客 · Lv.1')
+
+    // 未包装默认值：修改实例 A 会同时影响实例 B（共享引用）
+    await a.find('.pollute-legacy').trigger('click')
+    await flushPromises()
+    expect(a.find('.legacy-value').text()).toContain('污染1')
+    expect(b.find('.legacy-value').text()).toContain('污染1')
+    expect(a.find('.legacy-value').text()).toContain('共 1 项')
+    expect(b.find('.legacy-value').text()).toContain('共 1 项')
+
+    // defineModel 默认值工厂：A 独立变化并回流父组件绑定值，B 不受影响
+    await a.find('.add-selected').trigger('click')
+    await flushPromises()
+    expect(a.find('.model-value').text()).toBe('默认项 / 模型项2')
+    expect(b.find('.model-value').text()).toBe('默认项')
+    expect(wrapper.find('.model-bound-a').text()).toContain('默认项 / 模型项2')
+    expect(wrapper.find('.model-bound-b').text()).toContain('未传值')
+  })
 })

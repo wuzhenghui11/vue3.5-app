@@ -161,6 +161,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/EventValidationView.vue'),
       meta: { title: '事件校验' },
     },
+    {
+      path: '/component/prop-defaults',
+      name: 'component-prop-defaults',
+      component: () => import('@/views/component-demos/PropDefaultsView.vue'),
+      meta: { title: '默认值工厂' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
