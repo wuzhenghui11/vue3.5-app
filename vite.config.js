@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import { pageSourcesPlugin } from './vite-plugins/source-links.js'
 
 // 全局 Less 变量 / 混入定义：自动注入到每个 Less 编译单元（SFC 的 style 块和 .less 文件）
 const lessGlobalsPath = fileURLToPath(
@@ -13,6 +14,7 @@ const lessGlobalsPath = fileURLToPath(
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
+    pageSourcesPlugin(),
     vue(),
     vueJsx(),
     vueDevTools(),

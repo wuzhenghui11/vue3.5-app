@@ -3,6 +3,7 @@ import { computed, ref, watch, provide, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { theme as antdTheme } from 'ant-design-vue'
 import MenuItems from './components/nav/MenuItems.vue'
+import SourceLinks from './components/nav/SourceLinks.vue'
 import {
   THEMES,
   THEME_KEYS,
@@ -765,6 +766,7 @@ function onContentWheel(event) {
         <!-- 横向滚动容器：只有内容超宽时才出现横向滚动条 -->
         <div class="app-scroll" @wheel="onContentWheel">
           <RouterView />
+          <SourceLinks />
         </div>
       </a-layout-content>
     </a-layout>

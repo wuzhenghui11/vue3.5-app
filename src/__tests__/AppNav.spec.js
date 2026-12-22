@@ -545,4 +545,70 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(wrapper.find('.model-bound-a').text()).toContain('默认项 / 模型项2')
     expect(wrapper.find('.model-bound-b').text()).toContain('未传值')
   })
+
+  it('每个页面底部自动展示源码路径列表，可通过本地端点或 URL scheme 打开', async () => {
+    const wrapper = await mountApp()
+
+    await router.push('/component/prop-defaults')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/component/prop-defaults')
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.source-links').exists()).toBe(true)
+    const pageLinks = wrapper.findAll('.source-file')
+    const texts = pageLinks.map((link) => link.text())
+    expect(texts[0]).toBe('src/views/component-demos/PropDefaultsView.vue')
+    expect(texts).toContain('src/components/props-demos/PropDefaultsChild.vue')
+
+    const pageHref = pageLinks[0].attributes('href')
+    expect(pageHref.startsWith('vscode://file/')).toBe(true)
+    expect(pageHref).not.toContain('vscode://file//')
+    expect(decodeURIComponent(pageHref)).toContain('src/views/component-demos/PropDefaultsView.vue')
+    expect(pageHref.endsWith(':1:1')).toBe(true)
+
+    // 点击路径：优先调用本地 /__open-editor 端点
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ ok: true }),
+    })
+    const originalFetch = globalThis.fetch
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      await pageLinks[0].trigger('click')
+      await flushPromises()
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const [endpoint, options] = fetchMock.mock.calls[0]
+      expect(endpoint).toBe('/__open-editor')
+      expect(options.method).toBe('POST')
+      const payload = JSON.parse(options.body)
+      expect(payload.editor).toBe('vscode')
+      expect(payload.file).toContain('PropDefaultsView.vue')
+      expect(payload.line).toBe(1)
+      expect(payload.column).toBe(1)
+      expect(wrapper.find('.source-open-error').exists()).toBe(false)
+    } finally {
+      vi.stubGlobal('fetch', originalFetch)
+    }
+
+    // 切换路由后列表跟随当前页面变化
+    await router.push('/component/event-validation')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/component/event-validation')
+    })
+    await flushPromises()
+    const eventTexts = wrapper.findAll('.source-file').map((link) => link.text())
+    expect(eventTexts[0]).toBe('src/views/component-demos/EventValidationView.vue')
+    expect(eventTexts).toContain('src/components/event-demos/EventEmitValidatorChild.vue')
+
+    // 选择 Cursor 后持久化并切换 URL scheme
+    localStorage.setItem('vue-app:source-editor', 'cursor')
+    wrapper.unmount()
+    const wrapper2 = await mountApp()
+    await router.push('/component/prop-defaults')
+    await vi.waitFor(() => {
+      expect(wrapper2.find('.source-file').attributes('href')).toMatch(/^cursor:\/\/file\//)
+    })
+  })
 })

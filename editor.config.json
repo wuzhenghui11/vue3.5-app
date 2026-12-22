@@ -1,0 +1,30 @@
+{
+  "default": "vscode",
+  "editors": {
+    "vscode": {
+      "label": "VS Code",
+      "command": "code",
+      "args": ["-r", "-g", "{file}:{line}:{column}"]
+    },
+    "cursor": {
+      "label": "Cursor",
+      "command": "cursor",
+      "args": ["-r", "-g", "{file}:{line}:{column}"]
+    },
+    "webstorm": {
+      "label": "WebStorm",
+      "command": "webstorm",
+      "args": ["--line", "{line}", "--column", "{column}", "{file}"]
+    },
+    "idea": {
+      "label": "IntelliJ IDEA",
+      "command": "idea",
+      "args": ["--line", "{line}", "--column", "{column}", "{file}"]
+    },
+    "sublime": {
+      "label": "Sublime Text",
+      "command": "subl",
+      "args": ["{file}:{line}:{column}"]
+    }
+  }
+}
