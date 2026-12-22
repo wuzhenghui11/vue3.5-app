@@ -427,4 +427,67 @@ describe('App 导航菜单（Ant Design 版）', () => {
       warnSpy.mockRestore()
     }
   })
+
+  it('新增的事件校验 demo 可通过路由访问，两个场景校验与反馈正常', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const wrapper = await mountApp()
+
+      await router.push('/component/event-validation')
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.path).toBe('/component/event-validation')
+      })
+      await flushPromises()
+
+      expect(wrapper.find('.app-content').text()).toContain('事件校验')
+      const selectedHrefs = wrapper
+        .findAll('.ant-menu-item-selected a')
+        .map((item) => item.attributes('href'))
+      expect(selectedHrefs).toContain('/component/event-validation')
+
+      const findButton = (text) =>
+        wrapper.findAll('button').find((btn) => btn.text().includes(text))
+
+      // 场景一：defineEmits 校验合法与非法事件参数
+      await findButton('触发合法事件').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.emit-result').text()).toContain('校验通过')
+      expect(wrapper.find('.emit-result').text()).toContain('"amount":50')
+
+      await findButton('空 name').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.emit-result').text()).toContain('校验不通过')
+      expect(warnSpy.mock.calls.some(([msg]) => String(msg).includes('Invalid event arguments'))).toBe(
+        true,
+      )
+
+      // 场景二：Ant Design Form rules 校验
+      const inputs = wrapper.findAll('input.field-control')
+      expect(inputs.length).toBe(2)
+      await inputs[0].setValue('bad-email')
+      await inputs[0].trigger('blur')
+      await inputs[1].setValue('15')
+      await inputs[1].trigger('blur')
+      await vi.waitFor(() => {
+        expect(wrapper.findAll('.ant-form-item-explain-error').length).toBe(2)
+      })
+
+      await wrapper.find('form').trigger('submit')
+      await vi.waitFor(() => {
+        expect(wrapper.find('.form-submit-result').text()).toContain('提交校验不通过')
+      })
+
+      await inputs[0].setValue('vue@example.com')
+      await inputs[1].setValue('25')
+      await wrapper.find('form').trigger('submit')
+      await vi.waitFor(() => {
+        expect(wrapper.findAll('.ant-form-item-explain-error').length).toBe(0)
+        expect(wrapper.find('.form-submit-result').text()).toContain('提交校验通过')
+      })
+      expect(wrapper.find('.log-list').text()).toContain('submit:form')
+    } finally {
+      warnSpy.mockRestore()
+    }
+  })
 })
