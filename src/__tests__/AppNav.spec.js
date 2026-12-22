@@ -334,4 +334,51 @@ describe('App 导航菜单（Ant Design 版）', () => {
       expect(row.text()).toContain('当前值：1')
     }
   })
+
+  it('新增的单向数据流 demo 可通过路由访问，父子状态同步且流向清晰', async () => {
+    const wrapper = await mountApp()
+
+    await router.push('/component/one-way-flow')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/component/one-way-flow')
+    })
+    await flushPromises()
+
+    expect(wrapper.find('.app-content').text()).toContain('单向数据流')
+    expect(wrapper.find('.flow-value').text()).toBe('10')
+    expect(wrapper.find('.child-prop-value').text()).toBe('10')
+    expect(wrapper.find('.child-double').text()).toBe('20')
+
+    const selectedHrefs = wrapper
+      .findAll('.ant-menu-item-selected a')
+      .map((item) => item.attributes('href'))
+    expect(selectedHrefs).toContain('/component/one-way-flow')
+
+    const findButton = (text) =>
+      wrapper.findAll('button').find((btn) => btn.text().includes(text))
+
+    // 父组件修改 → prop 向下同步到子组件（含派生值）
+    await findButton('父组件：+1').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.flow-value').text()).toBe('11')
+    expect(wrapper.find('.child-prop-value').text()).toBe('11')
+    expect(wrapper.find('.child-prop-tag').text()).toContain('11')
+    expect(wrapper.find('.child-double').text()).toBe('22')
+    expect(wrapper.find('.log-dir.down').text()).toContain('父 → 子 (prop)')
+
+    // 子组件 emit('update:count') → 父组件更新状态 → prop 回流到子组件自身
+    await findButton('子组件：+1').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.flow-value').text()).toBe('12')
+    expect(wrapper.find('.child-prop-value').text()).toBe('12')
+    expect(wrapper.find('.child-double').text()).toBe('24')
+    expect(wrapper.find('.log-dir.up').text()).toContain('子 → 父 (emit)')
+
+    // 子组件重置 → 父与子同步归零
+    await findButton('子组件：重置为 0').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.flow-value').text()).toBe('0')
+    expect(wrapper.find('.child-prop-value').text()).toBe('0')
+    expect(wrapper.find('.child-double').text()).toBe('0')
+  })
 })

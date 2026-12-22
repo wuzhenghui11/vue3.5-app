@@ -143,6 +143,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/PropDestructureView.vue'),
       meta: { title: '解构 prop 的响应性' },
     },
+    {
+      path: '/component/one-way-flow',
+      name: 'component-one-way-flow',
+      component: () => import('@/views/component-demos/OneWayFlowView.vue'),
+      meta: { title: '单向数据流' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
