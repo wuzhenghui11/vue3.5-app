@@ -149,6 +149,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/OneWayFlowView.vue'),
       meta: { title: '单向数据流' },
     },
+    {
+      path: '/component/props-validation',
+      name: 'component-props-validation',
+      component: () => import('@/views/component-demos/PropsValidationView.vue'),
+      meta: { title: 'Props 校验' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',

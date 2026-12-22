@@ -29,13 +29,13 @@ importers:
         version: 1.66.0
       '@vitejs/plugin-vue':
         specifier: ^5.2.1
-        version: 5.2.4(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))
+        version: 5.2.4(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))
       '@vitejs/plugin-vue-jsx':
         specifier: ^4.1.1
-        version: 4.2.0(supports-color@7.2.0)(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))
+        version: 4.2.0(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))
       '@vitest/eslint-plugin':
         specifier: ^1.1.36
-        version: 1.6.28(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@3.2.7(jsdom@26.1.0(supports-color@7.2.0))(supports-color@7.2.0))
+        version: 1.6.28(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@3.2.7(jsdom@26.1.0(supports-color@7.2.0))(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0))
       '@vue/eslint-config-prettier':
         specifier: ^10.2.0
         version: 10.2.0(eslint@9.39.5(supports-color@7.2.0))(prettier@3.5.3)
@@ -57,18 +57,21 @@ importers:
       jsdom:
         specifier: ^26.0.0
         version: 26.1.0(supports-color@7.2.0)
+      less:
+        specifier: ^4.9.1
+        version: 4.9.1(supports-color@7.2.0)
       prettier:
         specifier: 3.5.3
         version: 3.5.3
       vite:
         specifier: ^6.2.1
-        version: 6.4.6
+        version: 6.4.6(less@4.9.1(supports-color@7.2.0))
       vite-plugin-vue-devtools:
         specifier: ^7.7.2
-        version: 7.7.10(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))
+        version: 7.7.10(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))
       vitest:
         specifier: ^3.0.8
-        version: 3.2.7(jsdom@26.1.0(supports-color@7.2.0))(supports-color@7.2.0)
+        version: 3.2.7(jsdom@26.1.0(supports-color@7.2.0))(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0)
 
 packages:
 
@@ -999,6 +1002,10 @@ packages:
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
+  copy-anything@3.0.5:
+    resolution: {integrity: sha512-yCEafptTtb4bk7GLEQoM8KVJpxAfdBJYaXyzQEgQQQgYrZiDp8SJmGKlYza6CYjEDNstAdNdKA3UuoULlEbS6w==}
+    engines: {node: '>=12.13'}
+
   copy-anything@4.1.5:
     resolution: {integrity: sha512-vePst2VLTSqPglW7Q98VwFpGiGpOHTyXIo81MO5VyLecA5zMbZw/P/V1vmwD1jksa2iJpn/YkDrJ3XhTfzUyhQ==}
     engines: {node: '>=18'}
@@ -1023,6 +1030,14 @@ packages:
 
   dayjs@1.11.23:
     resolution: {integrity: sha512-QDTCU0M0MxR3hQfnlDJfwekQiaanm1ubOD231u73WBckQ/fsamwRLiE2GBz6D3a/xF1NgfiDLJjXBa1hYOYTtQ==}
+
+  debug@3.2.7:
+    resolution: {integrity: sha512-CFjzYYAi4ThfiQvizrFQevTTXHtnCqWfe7x1AhgEscTz6ZbLbfoLRLPugTQyBth6f8ZERVUSyWHFD/7Wu4t1XQ==}
+    peerDependencies:
+      supports-color: '*'
+    peerDependenciesMeta:
+      supports-color:
+        optional: true
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -1076,6 +1091,10 @@ packages:
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
+
+  errno@0.1.8:
+    resolution: {integrity: sha512-dJ6oBr5SQ1VSd9qkk7ByRgb/1SH4JZjCHSW/mr63/QcXO9zLVxvJ6Oy13nio03rxpSnVDDjFor75SjVeZWPW/A==}
+    hasBin: true
 
   error-stack-parser-es@0.1.5:
     resolution: {integrity: sha512-xHku1X40RO+fO8yJ8Wh2f2rZWVjqyhb1zgq1yZ8aZRQkv6OOKhKWRUaht3eSCUbAOBaKIgM+ykwFLE+QUxgGeg==}
@@ -1302,6 +1321,10 @@ packages:
     resolution: {integrity: sha512-eKCa6bwnJhvxj14kZk5NCPc6Hb6BdsU9DZcOnmQKSnO1VKrfV0zCvtttPZUsBvjmNDn8rpcJfpwSYnHBjc95MQ==}
     engines: {node: '>=18.18.0'}
 
+  iconv-lite@0.4.24:
+    resolution: {integrity: sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA==}
+    engines: {node: '>=0.10.0'}
+
   iconv-lite@0.6.3:
     resolution: {integrity: sha512-4fCk79wshMdzMp2rH06qWrJE4iolqLhCUH+OiuIgU++RB0+94NlDL81atO7GX55uUKueo0txHNtvEyI6D7WdMw==}
     engines: {node: '>=0.10.0'}
@@ -1357,6 +1380,10 @@ packages:
   is-unicode-supported@2.1.0:
     resolution: {integrity: sha512-mE00Gnza5EEB3Ds0HfMyllZzbBrmLOX3vfWoj9A9PEnTfratQ/BcaJOuMhnkhjXvb2+FkY3VuHqtAGpTPmglFQ==}
     engines: {node: '>=18'}
+
+  is-what@4.1.16:
+    resolution: {integrity: sha512-ZhMwEosbFJkA0YhFnNDgTM4ZxDRsS6HqTo7qsZM08fehyRYIYa0yHu5R6mgo1n/8MgaPBXiPimPD77baVFYg+A==}
+    engines: {node: '>=12.13'}
 
   is-wsl@3.1.1:
     resolution: {integrity: sha512-e6rvdUCiQCAuumZslxRJWR/Doq4VpPR82kqclvcS0efgt430SlGIk05vdCN58+VrzgtIcfNODjozVielycD4Sw==}
@@ -1420,6 +1447,11 @@ packages:
   kolorist@1.8.0:
     resolution: {integrity: sha512-Y+60/zizpJ3HRH8DCss+q95yr6145JXZo46OTpFvDZWLfRCE4qChOyk1b26nMaNpfHHgxagk9dXT5OP0Tfe+dQ==}
 
+  less@4.9.1:
+    resolution: {integrity: sha512-orp15PfJvvNDIqJdVWzMI9Sjpjp3VTiw3sfvbB+67LlISTEn8uVT2EdYSuyl02BLvaftv6sdk9Umnxmm5rckmg==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   levn@0.4.1:
     resolution: {integrity: sha512-+bT2uH4E5LGE7h/n3evcS/sQlJXCpIp6ym8OWJ5eV6+67Dsql/LaaT7qJBAt2rzfoa/5QBGBhxDix1dMt2kQKQ==}
     engines: {node: '>= 0.8.0'}
@@ -1456,6 +1488,15 @@ packages:
 
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
+
+  make-dir@5.1.0:
+    resolution: {integrity: sha512-IfpFq6UM39dUNiphpA6uDezNx/AvWyhwfICWPR3t1VspkgkMZrL+Rk1RbN1bx+aeNYwOrqGJgEgV3yotk+ZUVw==}
+    engines: {node: '>=18'}
+
+  mime@1.6.0:
+    resolution: {integrity: sha512-x0Vn8spI+wuJ1O6S7gnbaQg8Pxh4NNHb7KSINmEWKiPE4RKOplvijn+NkmYmmRgP68mc70j2EbeTFRsrswaQeg==}
+    engines: {node: '>=4'}
+    hasBin: true
 
   minimatch@10.2.6:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
@@ -1497,6 +1538,16 @@ packages:
 
   natural-compare@1.4.0:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
+
+  needle@2.9.1:
+    resolution: {integrity: sha512-6R9fqJ5Zcmf+uYaFgdIHmLwNldn5HbK8L5ybn7Uz+ylX/rnOsSp1AHcvQSrCaFN+qNM1wpymHqD7mVasEOlHGQ==}
+    engines: {node: '>= 4.4.x'}
+    hasBin: true
+
+  needle@3.5.0:
+    resolution: {integrity: sha512-jaQyPKKk2YokHrEg+vFDYxXIHTCBgiZwSHOoVx/8V3GIBS8/VN6NdVRmg8q1ERtPkMvmOvebsgga4sAj5hls/w==}
+    engines: {node: '>= 4.4.x'}
+    hasBin: true
 
   node-releases@2.0.69:
     resolution: {integrity: sha512-d5F42lBs2joQkGNrIMVwWvM9wfSqvU/a3Lg+1GJMbNhflgOE6riYjwjkfCyNzNpvblWPeLIUn5Z78Rx6mAGXBg==}
@@ -1540,6 +1591,10 @@ packages:
   parse-ms@4.0.0:
     resolution: {integrity: sha512-TXfryirbmq34y8QBwgqCVLi+8oA3oWx2eAnSn62ITyEhEYaWRlVZ2DvMM9eZbMs/RfxPu/PK/aBLyGj4IrqMHw==}
     engines: {node: '>=18'}
+
+  parse-node-version@1.0.1:
+    resolution: {integrity: sha512-3YHlOa/JgH6Mnpr05jP9eDG254US9ek25LyIxZlDItp2iJtwyaXQb57lBYLdT3MowkUFYEV2XXNAYIPlESvJlA==}
+    engines: {node: '>= 0.10'}
 
   parse5@7.3.0:
     resolution: {integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==}
@@ -1621,8 +1676,14 @@ packages:
     resolution: {integrity: sha512-HzMy3Geq23nVALD/M2LliU+F+M+gVNsvkQWWqeBZ8HDiCgzo6YPJ/Omrmtq24EFrIsk0a3EkQGEd7bDOo+IhGA==}
     engines: {node: '>=18'}
 
+  probe-image-size@7.5.0:
+    resolution: {integrity: sha512-ietdx4XPgmnzHRZOq1/KtcnsBkL4bRsBe+Szj5Tuq1/KPqDG42OspG1IhJb7vz6Z9pSzhp0J6UPnw6hujJTWoQ==}
+
   proto-list@1.2.4:
     resolution: {integrity: sha512-vtK/94akxsTMhe0/cbfpR+syPuszcuwhqVjJq26CuNDgFGj682oRBXOP5MJpv2r7JtE8MsiepGIqvvOTBwn2vA==}
+
+  prr@1.0.1:
+    resolution: {integrity: sha512-yPw4Sng1gWghHQWj0B3ZggWUm4qVbPwPFcRG8KyxiU7J2OHFSoEHKS+EZ3fv5l1t9CyCiop6l/ZYeWbrgoQejw==}
 
   punycode@2.3.1:
     resolution: {integrity: sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==}
@@ -1652,6 +1713,10 @@ packages:
 
   safer-buffer@2.1.2:
     resolution: {integrity: sha512-YZo3K82SD7Riyi0E1EQPojLz7kpepnSQI9IyPbHHg1XXXevb5dJI7tpyN2ADxGcQbHG7vcyRHk0cbwqcQriUtg==}
+
+  sax@1.8.1:
+    resolution: {integrity: sha512-eeTfYeNqx5qwVmnVcjreqzKR0tI7o/eTIKSEUjD3Wwje1jnjM0tJSvt4uCgn3HuXbBe7gC58sGhMklF6uCSOpQ==}
+    engines: {node: '>=11.0.0'}
 
   saxes@6.0.0:
     resolution: {integrity: sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==}
@@ -1694,6 +1759,10 @@ packages:
   source-map-js@1.3.0:
     resolution: {integrity: sha512-pdUVfIWcK0kCgK831ibqkZDcL7I9zljjOu0TQFnA+fiQ6y1CYqYB7RkTOHHO45FGMg5P/Mvk/+4ToQ7gAYAL5Q==}
     engines: {node: '>=6.0.0'}
+
+  source-map@0.6.1:
+    resolution: {integrity: sha512-UjgapumWlbMhkBgzT7Ykc5YXUT46F0iKu8SGXq0bcwP5dz/h0Plj6enJqjz1Zbq2l5WaqYnrVbwWOWMyF3F47g==}
+    engines: {node: '>=0.10.0'}
 
   speakingurl@14.0.1:
     resolution: {integrity: sha512-1POYv7uv2gXoyGFpBCmpDVSNV74IfsWlDW216UPjbWufNf+bSU6GdbDsxdcxtfwb4xlI3yxzOTKClUosxARYrQ==}
@@ -2595,30 +2664,30 @@ snapshots:
       '@typescript-eslint/types': 8.75.0
       eslint-visitor-keys: 5.0.1
 
-  '@vitejs/plugin-vue-jsx@4.2.0(supports-color@7.2.0)(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))':
+  '@vitejs/plugin-vue-jsx@4.2.0(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@babel/core': 7.29.19(supports-color@7.2.0)
       '@babel/plugin-transform-typescript': 7.29.19(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0)
       '@rolldown/pluginutils': 1.1.2
       '@vue/babel-plugin-jsx': 1.5.0(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0)
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@5.2.4(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))':
+  '@vitejs/plugin-vue@5.2.4(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))':
     dependencies:
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
       vue: 3.5.47(typescript@6.0.3)
 
-  '@vitest/eslint-plugin@1.6.28(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@3.2.7(jsdom@26.1.0(supports-color@7.2.0))(supports-color@7.2.0))':
+  '@vitest/eslint-plugin@1.6.28(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)(vitest@3.2.7(jsdom@26.1.0(supports-color@7.2.0))(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0))':
     dependencies:
       '@typescript-eslint/scope-manager': 8.75.0
       '@typescript-eslint/utils': 8.75.0(eslint@9.39.5(supports-color@7.2.0))(supports-color@7.2.0)(typescript@6.0.3)
       eslint: 9.39.5(supports-color@7.2.0)
     optionalDependencies:
       typescript: 6.0.3
-      vitest: 3.2.7(jsdom@26.1.0(supports-color@7.2.0))(supports-color@7.2.0)
+      vitest: 3.2.7(jsdom@26.1.0(supports-color@7.2.0))(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
@@ -2631,13 +2700,13 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 2.0.0
 
-  '@vitest/mocker@3.2.7(vite@6.4.6)':
+  '@vitest/mocker@3.2.7(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))':
     dependencies:
       '@vitest/spy': 3.2.7
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
 
   '@vitest/pretty-format@3.2.7':
     dependencies:
@@ -2730,14 +2799,14 @@ snapshots:
     dependencies:
       '@vue/devtools-kit': 7.7.10
 
-  '@vue/devtools-core@7.7.10(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))':
+  '@vue/devtools-core@7.7.10(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       '@vue/devtools-kit': 7.7.10
       '@vue/devtools-shared': 7.7.10
       mitt: 3.0.1
       nanoid: 5.1.16
       pathe: 2.0.3
-      vite-hot-client: 2.2.0(vite@6.4.6)
+      vite-hot-client: 2.2.0(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
       - vite
@@ -2924,6 +2993,10 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
+  copy-anything@3.0.5:
+    dependencies:
+      is-what: 4.1.16
+
   copy-anything@4.1.5: {}
 
   core-js@3.51.0: {}
@@ -2947,6 +3020,13 @@ snapshots:
       whatwg-url: 14.2.0
 
   dayjs@1.11.23: {}
+
+  debug@3.2.7(supports-color@7.2.0):
+    dependencies:
+      ms: 2.1.3
+    optionalDependencies:
+      supports-color: 7.2.0
+    optional: true
 
   debug@4.4.3(supports-color@7.2.0):
     dependencies:
@@ -2985,6 +3065,11 @@ snapshots:
   entities@6.0.1: {}
 
   entities@7.0.1: {}
+
+  errno@0.1.8:
+    dependencies:
+      prr: 1.0.1
+    optional: true
 
   error-stack-parser-es@0.1.5: {}
 
@@ -3244,6 +3329,11 @@ snapshots:
 
   human-signals@8.0.1: {}
 
+  iconv-lite@0.4.24:
+    dependencies:
+      safer-buffer: 2.1.2
+    optional: true
+
   iconv-lite@0.6.3:
     dependencies:
       safer-buffer: 2.1.2
@@ -3280,6 +3370,8 @@ snapshots:
   is-stream@4.0.1: {}
 
   is-unicode-supported@2.1.0: {}
+
+  is-what@4.1.16: {}
 
   is-wsl@3.1.1:
     dependencies:
@@ -3354,6 +3446,21 @@ snapshots:
 
   kolorist@1.8.0: {}
 
+  less@4.9.1(supports-color@7.2.0):
+    dependencies:
+      copy-anything: 3.0.5
+      parse-node-version: 1.0.1
+    optionalDependencies:
+      errno: 0.1.8
+      graceful-fs: 4.2.12
+      make-dir: 5.1.0
+      mime: 1.6.0
+      needle: 3.5.0
+      probe-image-size: 7.5.0(supports-color@7.2.0)
+      source-map: 0.6.1
+    transitivePeerDependencies:
+      - supports-color
+
   levn@0.4.1:
     dependencies:
       prelude-ls: 1.2.1
@@ -3387,6 +3494,12 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  make-dir@5.1.0:
+    optional: true
+
+  mime@1.6.0:
+    optional: true
+
   minimatch@10.2.6:
     dependencies:
       brace-expansion: 5.1.4
@@ -3415,6 +3528,21 @@ snapshots:
   nanopop@2.4.2: {}
 
   natural-compare@1.4.0: {}
+
+  needle@2.9.1(supports-color@7.2.0):
+    dependencies:
+      debug: 3.2.7(supports-color@7.2.0)
+      iconv-lite: 0.4.24
+      sax: 1.8.1
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
+  needle@3.5.0:
+    dependencies:
+      iconv-lite: 0.6.3
+      sax: 1.8.1
+    optional: true
 
   node-releases@2.0.69: {}
 
@@ -3462,6 +3590,8 @@ snapshots:
       callsites: 3.1.0
 
   parse-ms@4.0.0: {}
+
+  parse-node-version@1.0.1: {}
 
   parse5@7.3.0:
     dependencies:
@@ -3523,7 +3653,18 @@ snapshots:
     dependencies:
       parse-ms: 4.0.0
 
+  probe-image-size@7.5.0(supports-color@7.2.0):
+    dependencies:
+      lodash.merge: 4.6.2
+      needle: 2.9.1(supports-color@7.2.0)
+    transitivePeerDependencies:
+      - supports-color
+    optional: true
+
   proto-list@1.2.4: {}
+
+  prr@1.0.1:
+    optional: true
 
   punycode@2.3.1: {}
 
@@ -3571,6 +3712,9 @@ snapshots:
 
   safer-buffer@2.1.2: {}
 
+  sax@1.8.1:
+    optional: true
+
   saxes@6.0.0:
     dependencies:
       xmlchars: 2.2.0
@@ -3602,6 +3746,9 @@ snapshots:
       totalist: 3.0.1
 
   source-map-js@1.3.0: {}
+
+  source-map@0.6.1:
+    optional: true
 
   speakingurl@14.0.1: {}
 
@@ -3693,17 +3840,17 @@ snapshots:
 
   util-deprecate@1.0.2: {}
 
-  vite-hot-client@2.2.0(vite@6.4.6):
+  vite-hot-client@2.2.0(vite@6.4.6(less@4.9.1(supports-color@7.2.0))):
     dependencies:
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
 
-  vite-node@3.2.4(supports-color@7.2.0):
+  vite-node@3.2.4(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       cac: 6.7.14
       debug: 4.4.3(supports-color@7.2.0)
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -3718,7 +3865,7 @@ snapshots:
       - tsx
       - yaml
 
-  vite-plugin-inspect@0.8.9(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6):
+  vite-plugin-inspect@0.8.9(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0))):
     dependencies:
       '@antfu/utils': 0.7.10
       '@rollup/pluginutils': 5.6.1(rollup@4.71.0)
@@ -3729,28 +3876,28 @@ snapshots:
       perfect-debounce: 1.0.0
       picocolors: 1.1.1
       sirv: 3.0.2
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
     transitivePeerDependencies:
       - rollup
       - supports-color
 
-  vite-plugin-vue-devtools@7.7.10(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6)(vue@3.5.47(typescript@6.0.3)):
+  vite-plugin-vue-devtools@7.7.10(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3)):
     dependencies:
-      '@vue/devtools-core': 7.7.10(vite@6.4.6)(vue@3.5.47(typescript@6.0.3))
+      '@vue/devtools-core': 7.7.10(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))(vue@3.5.47(typescript@6.0.3))
       '@vue/devtools-kit': 7.7.10
       '@vue/devtools-shared': 7.7.10
       execa: 9.6.1
       sirv: 3.0.2
-      vite: 6.4.6
-      vite-plugin-inspect: 0.8.9(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6)
-      vite-plugin-vue-inspector: 5.4.0(supports-color@7.2.0)(vite@6.4.6)
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
+      vite-plugin-inspect: 0.8.9(rollup@4.71.0)(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))
+      vite-plugin-vue-inspector: 5.4.0(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))
       vue: 3.5.47(typescript@6.0.3)
     transitivePeerDependencies:
       - '@nuxt/kit'
       - rollup
       - supports-color
 
-  vite-plugin-vue-inspector@5.4.0(supports-color@7.2.0)(vite@6.4.6):
+  vite-plugin-vue-inspector@5.4.0(supports-color@7.2.0)(vite@6.4.6(less@4.9.1(supports-color@7.2.0))):
     dependencies:
       '@babel/core': 7.29.19(supports-color@7.2.0)
       '@babel/plugin-proposal-decorators': 7.29.17(@babel/core@7.29.19(supports-color@7.2.0))(supports-color@7.2.0)
@@ -3761,11 +3908,11 @@ snapshots:
       '@vue/compiler-dom': 3.5.47
       kolorist: 1.8.0
       magic-string: 0.30.21
-      vite: 6.4.6
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
     transitivePeerDependencies:
       - supports-color
 
-  vite@6.4.6:
+  vite@6.4.6(less@4.9.1(supports-color@7.2.0)):
     dependencies:
       esbuild: 0.25.12
       fdir: 6.5.0(picomatch@4.0.7)
@@ -3775,12 +3922,13 @@ snapshots:
       tinyglobby: 0.2.17
     optionalDependencies:
       fsevents: 2.3.3
+      less: 4.9.1(supports-color@7.2.0)
 
-  vitest@3.2.7(jsdom@26.1.0(supports-color@7.2.0))(supports-color@7.2.0):
+  vitest@3.2.7(jsdom@26.1.0(supports-color@7.2.0))(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
-      '@vitest/mocker': 3.2.7(vite@6.4.6)
+      '@vitest/mocker': 3.2.7(vite@6.4.6(less@4.9.1(supports-color@7.2.0)))
       '@vitest/pretty-format': 3.2.7
       '@vitest/runner': 3.2.7
       '@vitest/snapshot': 3.2.7
@@ -3798,8 +3946,8 @@ snapshots:
       tinyglobby: 0.2.17
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
-      vite: 6.4.6
-      vite-node: 3.2.4(supports-color@7.2.0)
+      vite: 6.4.6(less@4.9.1(supports-color@7.2.0))
+      vite-node: 3.2.4(less@4.9.1(supports-color@7.2.0))(supports-color@7.2.0)
       why-is-node-running: 2.3.0
     optionalDependencies:
       jsdom: 26.1.0(supports-color@7.2.0)

@@ -1,4 +1,5 @@
 import './assets/main.css'
+import './assets/less/global.less'
 
 import { createApp, ref } from 'vue'
 import { createPinia } from 'pinia'

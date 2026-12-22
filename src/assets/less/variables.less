@@ -1,0 +1,12 @@
+// 全局 Less 变量与混入：通过 vite.config.js 的 css.preprocessorOptions.less.additionalData
+// 以 (reference) 方式注入到每个 Less 编译单元，只提供定义、不直接输出选择器。
+
+@demo-primary: #1677ff;
+@demo-border: #d9d9d9;
+@demo-radius: 8px;
+
+.card-mixin(@padding: 12px) {
+  padding: @padding;
+  border: 1px solid @demo-border;
+  border-radius: @demo-radius;
+}

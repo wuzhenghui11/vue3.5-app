@@ -381,4 +381,50 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(wrapper.find('.child-prop-value').text()).toBe('0')
     expect(wrapper.find('.child-double').text()).toBe('0')
   })
+
+  it('新增的 Props 校验 demo 可通过路由访问，三种校验方式生效', async () => {
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    try {
+      const wrapper = await mountApp()
+
+      await router.push('/component/props-validation')
+      await vi.waitFor(() => {
+        expect(router.currentRoute.value.path).toBe('/component/props-validation')
+      })
+      await flushPromises()
+
+      expect(wrapper.find('.app-content').text()).toContain('Props 校验')
+      // 未传 profile / formatter 时，对象默认值与函数默认值生效
+      expect(wrapper.find('.profile-name').text()).toBe('默认用户')
+      expect(wrapper.find('.profile-level').text()).toBe('1')
+      expect(wrapper.find('.formatted-text').text()).toBe('【默认格式化】Hello Vue')
+      expect(wrapper.find('.status-tag').text()).toContain('合法')
+
+      // 自定义校验：传入非法 status，validator 告警但不阻断渲染
+      const illegalInput = wrapper
+        .findAll('.ant-radio-button-wrapper input')
+        .find((input) => input.attributes('value') === 'unknown')
+      expect(illegalInput, '找不到 unknown 单选框').toBeTruthy()
+      await illegalInput.trigger('change')
+      await flushPromises()
+
+      expect(wrapper.find('.status-tag').text()).toContain('非法')
+      expect(wrapper.find('.validator-result').text()).toContain('不通过')
+      expect(warnSpy.mock.calls.some(([msg]) => String(msg).includes('Invalid prop'))).toBe(true)
+
+      // 切换为自定义对象与自定义函数
+      const switches = wrapper.findAll('.ant-switch')
+      expect(switches.length).toBe(2)
+      await switches[0].trigger('click')
+      await switches[1].trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.profile-name').text()).toBe('自定义用户')
+      expect(wrapper.find('.profile-level').text()).toBe('5')
+      expect(wrapper.find('.formatted-text').text()).toBe('✦ HELLO VUE ✦')
+    } finally {
+      warnSpy.mockRestore()
+    }
+  })
 })
