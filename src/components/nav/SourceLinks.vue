@@ -1,64 +1,101 @@
 <template>
-  <div v-if="isDev" class="source-links">
-    <a-card size="small" title="源码文件（点击用编辑器打开）" class="source-card">
-      <template #extra>
-        <a-select
-          v-model:value="selectedEditor"
-          size="small"
-          class="source-editor-select"
-          :dropdown-match-select-width="false"
-          @change="rememberEditor"
-        >
-          <a-select-option v-for="editor in editors" :key="editor.key" :value="editor.key">
-            {{ editor.label }}
-          </a-select-option>
-        </a-select>
-      </template>
+  <div
+    v-if="isDev"
+    class="source-links"
+    :class="{ 'is-expanded': isExpanded }"
+    @mouseenter="expandPanel"
+    @mouseleave="scheduleCollapse"
+  >
+    <a-button
+      class="source-trigger"
+      type="default"
+      size="small"
+      aria-label="源码文件（悬停展开）"
+      :aria-expanded="isExpanded ? 'true' : 'false'"
+      title="悬停展开源码文件列表"
+    >
+      源码文件
+    </a-button>
 
-      <a-list v-if="rows.length" size="small" :data-source="rows" class="source-list">
-        <template #renderItem="{ item }">
-          <a-list-item>
-            <div class="source-row">
-              <a-tag :color="item.kind === 'page' ? 'blue' : 'default'" class="source-kind">
-                {{ item.kind === 'page' ? '当前页面' : '引用组件' }}
-              </a-tag>
-              <a
-                :href="fileUrl(item.file)"
-                class="source-file"
-                :title="item.file"
-                @click.prevent="openFile(item)"
-              >
-                {{ item.relative }}
-              </a>
-              <a-button size="small" type="text" class="source-copy" @click="copyPath(item)">
-                {{ copiedFile === item.file ? '已复制' : '复制' }}
-              </a-button>
-            </div>
-          </a-list-item>
+    <div ref="panelRef" class="source-panel" :aria-hidden="isExpanded ? 'false' : 'true'">
+      <a-card size="small" title="源码文件（点击用编辑器打开）" class="source-card">
+        <template #extra>
+          <a-select
+            v-model:value="selectedEditor"
+            size="small"
+            class="source-editor-select"
+            :dropdown-match-select-width="false"
+            :get-popup-container="getEditorPopupContainer"
+            @change="rememberEditor"
+          >
+            <a-select-option v-for="editor in editors" :key="editor.key" :value="editor.key">
+              {{ editor.label }}
+            </a-select-option>
+          </a-select>
         </template>
-      </a-list>
 
-      <a-typography-text v-else type="secondary" class="source-tip">
-        当前页面暂无源码映射（仅本地开发模式可用）
-      </a-typography-text>
+        <div v-if="rows.length" class="source-scroll">
+          <a-list size="small" :data-source="rows" class="source-list">
+            <template #renderItem="{ item }">
+              <a-list-item>
+                <div class="source-row">
+                  <a-tag :color="item.kind === 'page' ? 'blue' : 'default'" class="source-kind">
+                    {{ item.kind === 'page' ? '当前页面' : '引用组件' }}
+                  </a-tag>
+                  <a
+                    :href="fileUrl(item.file)"
+                    class="source-file"
+                    :title="item.file"
+                    @click.prevent="requestOpen(item)"
+                  >
+                    {{ item.relative }}
+                  </a>
+                  <a-button size="small" type="text" class="source-copy" @click="copyPath(item)">
+                    {{ copiedFile === item.file ? '已复制' : '复制' }}
+                  </a-button>
+                </div>
+              </a-list-item>
+            </template>
+          </a-list>
+        </div>
 
-      <a-alert
-        v-if="openError"
-        class="source-open-error"
-        type="warning"
-        show-icon
-        :message="openError"
-      />
+        <a-typography-text v-else type="secondary" class="source-tip">
+          当前页面暂无源码映射（仅本地开发模式可用）
+        </a-typography-text>
 
-      <a-typography-text type="secondary" class="source-tip">
-        点击路径将通过本地端点调用所选编辑器命令；命令不可用时自动尝试 URL Scheme，或可用「复制」取路径手动打开。
-      </a-typography-text>
-    </a-card>
+        <a-alert
+          v-if="openError"
+          class="source-open-error"
+          type="warning"
+          show-icon
+          :message="openError"
+        />
+
+        <a-typography-text type="secondary" class="source-tip">
+          点击路径会先弹出确认框，确认后通过本地端点调用所选编辑器命令；命令不可用时自动尝试 URL Scheme，或可用「复制」取路径手动打开。
+        </a-typography-text>
+      </a-card>
+    </div>
+
+    <a-modal
+      :open="confirmModalOpen"
+      title="打开源码文件"
+      ok-text="打开"
+      cancel-text="取消"
+      :width="380"
+      @ok="confirmOpenFile"
+      @cancel="cancelOpen"
+    >
+      <div class="source-confirm-body">
+        <p class="source-confirm-text">{{ openConfirmTitle }}</p>
+        <code class="source-confirm-file">{{ pendingItem?.relative }}</code>
+      </div>
+    </a-modal>
   </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import sourceInfo from 'virtual:page-sources'
 
@@ -122,8 +159,68 @@ function loadEditor() {
 }
 
 const selectedEditor = ref(loadEditor())
+const selectedEditorLabel = computed(
+  () =>
+    editors.value.find((editor) => editor.key === selectedEditor.value)?.label ||
+    selectedEditor.value,
+)
+const openConfirmTitle = computed(() => `确认用 ${selectedEditorLabel.value} 打开该文件？`)
 const copiedFile = ref('')
 const openError = ref('')
+
+// ---------------- 悬停展开 / 移出收起 ----------------
+const panelRef = ref(null)
+const hoverOpen = ref(false)
+const confirmModalOpen = ref(false)
+const pendingItem = ref(null)
+const isExpanded = computed(() => hoverOpen.value || confirmModalOpen.value)
+let collapseTimer = null
+
+function clearCollapseTimer() {
+  if (collapseTimer) {
+    clearTimeout(collapseTimer)
+    collapseTimer = null
+  }
+}
+
+function expandPanel() {
+  clearCollapseTimer()
+  hoverOpen.value = true
+}
+
+/** 离开触发区/浮层后延迟收起：给鼠标移入浮层留时间，避免边缘闪烁 */
+function scheduleCollapse() {
+  clearCollapseTimer()
+  collapseTimer = setTimeout(() => {
+    collapseTimer = null
+    hoverOpen.value = false
+  }, 180)
+}
+
+function requestOpen(item) {
+  clearCollapseTimer()
+  pendingItem.value = item
+  confirmModalOpen.value = true
+}
+
+function confirmOpenFile() {
+  const item = pendingItem.value
+  confirmModalOpen.value = false
+  pendingItem.value = null
+  if (item) openFile(item)
+}
+
+function cancelOpen() {
+  confirmModalOpen.value = false
+  pendingItem.value = null
+}
+
+/** 编辑器下拉挂到浮层内部，鼠标移入下拉选项不会触发浮层 mouseleave */
+function getEditorPopupContainer() {
+  return panelRef.value || document.body
+}
+
+onUnmounted(clearCollapseTimer)
 
 function rememberEditor(value) {
   try {
@@ -242,13 +339,54 @@ async function copyPath(item) {
 
 <style lang="less" scoped>
 .source-links {
-  max-width: 720px;
-  padding: 0 24px 24px;
-  margin: 0 auto;
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 900;
+}
+
+.source-trigger {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.source-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 420px;
+  max-width: calc(100vw - 48px);
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: bottom right;
+  pointer-events: none;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    visibility 0s linear 0.16s;
+}
+
+.source-links.is-expanded .source-panel {
+  visibility: visible;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+  transition:
+    opacity 0.16s ease,
+    transform 0.16s ease,
+    visibility 0s;
 }
 
 .source-card {
-  margin-top: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+
+.source-scroll {
+  max-height: min(50vh, 280px);
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .source-list {
@@ -289,5 +427,31 @@ async function copyPath(item) {
   display: block;
   margin-top: 8px;
   font-size: 12px;
+}
+
+.source-confirm-body {
+  display: grid;
+  gap: 8px;
+}
+
+.source-confirm-text {
+  margin: 0;
+}
+
+.source-confirm-file {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .source-links {
+    right: 12px;
+    bottom: 12px;
+  }
+
+  .source-panel {
+    width: min(360px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+  }
 }
 </style>

@@ -546,7 +546,7 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(wrapper.find('.model-bound-b').text()).toContain('未传值')
   })
 
-  it('每个页面底部自动展示源码路径列表，可通过本地端点或 URL scheme 打开', async () => {
+  it('源码入口默认隐藏，悬停展开浮层，确认后通过本地端点或 URL scheme 打开', async () => {
     const wrapper = await mountApp()
 
     await router.push('/component/prop-defaults')
@@ -555,7 +555,17 @@ describe('App 导航菜单（Ant Design 版）', () => {
     })
     await flushPromises()
 
-    expect(wrapper.find('.source-links').exists()).toBe(true)
+    const dock = wrapper.find('.source-links')
+    expect(dock.exists()).toBe(true)
+    // 默认隐藏
+    expect(dock.classes()).not.toContain('is-expanded')
+    expect(wrapper.find('.source-trigger').attributes('aria-expanded')).toBe('false')
+
+    // 悬停触发区：展开浮层
+    await dock.trigger('mouseenter')
+    expect(dock.classes()).toContain('is-expanded')
+    expect(wrapper.find('.source-trigger').attributes('aria-expanded')).toBe('true')
+
     const pageLinks = wrapper.findAll('.source-file')
     const texts = pageLinks.map((link) => link.text())
     expect(texts[0]).toBe('src/views/component-demos/PropDefaultsView.vue')
@@ -567,7 +577,6 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(decodeURIComponent(pageHref)).toContain('src/views/component-demos/PropDefaultsView.vue')
     expect(pageHref.endsWith(':1:1')).toBe(true)
 
-    // 点击路径：优先调用本地 /__open-editor 端点
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
       status: 200,
@@ -576,8 +585,44 @@ describe('App 导航菜单（Ant Design 版）', () => {
     const originalFetch = globalThis.fetch
     vi.stubGlobal('fetch', fetchMock)
     try {
+      // 点击路径先弹出确认框，不直接调用端点
       await pageLinks[0].trigger('click')
       await flushPromises()
+      expect(fetchMock).not.toHaveBeenCalled()
+      await vi.waitFor(() => {
+        expect(document.querySelector('.ant-modal')).toBeTruthy()
+      })
+      expect(document.querySelector('.ant-modal').textContent).toContain(
+        '确认用 VS Code 打开该文件？',
+      )
+
+      // 鼠标移出触发区后，确认框打开期间浮层保持展开
+      await dock.trigger('mouseleave')
+      await new Promise((resolve) => setTimeout(resolve, 250))
+      expect(dock.classes()).toContain('is-expanded')
+
+      // 取消：不打开编辑器；浮层随鼠标离开收起
+      const cancelButton = [...document.querySelectorAll('.ant-modal button')].find((btn) =>
+        btn.textContent.replace(/\s+/g, '').includes('取消'),
+      )
+      expect(cancelButton, '找不到取消按钮').toBeTruthy()
+      cancelButton.click()
+      await vi.waitFor(() => {
+        expect(dock.classes()).not.toContain('is-expanded')
+      })
+      expect(fetchMock).not.toHaveBeenCalled()
+
+      // 再次悬停展开并确认：才调用本地 /__open-editor 端点
+      await dock.trigger('mouseenter')
+      await wrapper.findAll('.source-file')[0].trigger('click')
+      await flushPromises()
+      const confirmButton = [...document.querySelectorAll('.ant-modal button')].find((btn) =>
+        btn.textContent.replace(/\s+/g, '').includes('打开'),
+      )
+      expect(confirmButton, '找不到确认按钮').toBeTruthy()
+      confirmButton.click()
+      await flushPromises()
+
       expect(fetchMock).toHaveBeenCalledTimes(1)
       const [endpoint, options] = fetchMock.mock.calls[0]
       expect(endpoint).toBe('/__open-editor')
@@ -590,6 +635,9 @@ describe('App 导航菜单（Ant Design 版）', () => {
       expect(wrapper.find('.source-open-error').exists()).toBe(false)
     } finally {
       vi.stubGlobal('fetch', originalFetch)
+      document
+        .querySelectorAll('.ant-modal-root, .ant-modal-wrap, .ant-modal-mask, .ant-modal')
+        .forEach((el) => el.remove())
     }
 
     // 切换路由后列表跟随当前页面变化
@@ -601,6 +649,12 @@ describe('App 导航菜单（Ant Design 版）', () => {
     const eventTexts = wrapper.findAll('.source-file').map((link) => link.text())
     expect(eventTexts[0]).toBe('src/views/component-demos/EventValidationView.vue')
     expect(eventTexts).toContain('src/components/event-demos/EventEmitValidatorChild.vue')
+
+    // 鼠标移出后恢复隐藏
+    await dock.trigger('mouseleave')
+    await vi.waitFor(() => {
+      expect(dock.classes()).not.toContain('is-expanded')
+    })
 
     // 选择 Cursor 后持久化并切换 URL scheme
     localStorage.setItem('vue-app:source-editor', 'cursor')
