@@ -77,6 +77,13 @@ function onThemeMenuSelect({ key }) {
   if (themeMode.value !== key) setTheme(key)
 }
 
+// 头部「外部文档」菜单：点击菜单项（在新标签页打开链接）后收起菜单
+const externalMenuOpen = ref(false)
+
+function onExternalMenuClick() {
+  externalMenuOpen.value = false
+}
+
 // antd 组件通过算法 / token 切换主题；自定义样式通过 body 上的主题类切换
 const themeConfig = computed(() => ({
   algorithm:
@@ -519,6 +526,45 @@ function onContentWheel(event) {
   event.preventDefault()
   el.scrollLeft = Math.max(0, Math.min(maxScroll, el.scrollLeft + event.deltaY))
 }
+
+// ---------------- 回到顶部 ----------------
+const contentRef = ref(null)
+const showBackToTop = ref(false)
+let contentEl = null
+
+/** 根据内容区滚动容器的 scrollTop 控制回到顶部按钮显隐 */
+function updateBackToTop() {
+  showBackToTop.value = (contentEl?.scrollTop ?? 0) > 0
+}
+
+function scrollToTop() {
+  if (!contentEl) return
+  try {
+    if (typeof contentEl.scrollTo === 'function') {
+      contentEl.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+  } catch {
+    // 运行环境未实现 scrollTo 时回退为直接置顶
+  }
+  contentEl.scrollTop = 0
+  updateBackToTop()
+}
+
+onMounted(() => {
+  const raw = contentRef.value
+  const resolved = raw?.$el ?? raw
+  contentEl = resolved instanceof HTMLElement ? resolved : document.querySelector('.app-content')
+  if (contentEl) {
+    contentEl.addEventListener('scroll', updateBackToTop, { passive: true })
+    updateBackToTop()
+  }
+})
+
+onUnmounted(() => {
+  if (contentEl) contentEl.removeEventListener('scroll', updateBackToTop)
+  contentEl = null
+})
 </script>
 
 <template>
@@ -594,6 +640,103 @@ function onContentWheel(event) {
           </svg>
         </a-button>
         <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
+
+        <!-- 外部文档入口：头部菜单首位，链接指向中文站点并在新标签页打开 -->
+        <a-dropdown
+          v-model:open="externalMenuOpen"
+          trigger="hover"
+          :mouse-enter-delay="0"
+          :mouse-leave-delay="0.15"
+          placement="bottomRight"
+          overlay-class-name="external-links-overlay"
+        >
+          <a-button
+            type="text"
+            class="external-links-trigger"
+            title="外部文档"
+            aria-label="外部文档"
+            aria-haspopup="menu"
+            :aria-expanded="String(externalMenuOpen)"
+          >
+            <svg
+              class="header-icon"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M6.3 9.7 9.7 6.3M5.2 5.6 6.8 4a2.5 2.5 0 0 1 3.5 3.5L8.7 9.1M10.8 10.4 9.2 12a2.5 2.5 0 0 1-3.5-3.5l1.6-1.6"
+                stroke="currentColor"
+                stroke-width="1.3"
+                stroke-linecap="round"
+                fill="none"
+              />
+            </svg>
+          </a-button>
+
+          <template #overlay>
+            <a-menu :selectable="false" class="external-links-menu" @click="onExternalMenuClick">
+              <a-menu-item key="vue-docs" class="external-link-item">
+                <a
+                  class="external-link"
+                  href="https://cn.vuejs.org/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Vue 官方文档（中文站点，在新标签页打开）"
+                >
+                  <span class="external-link-text">Vue 官方文档</span>
+                  <svg
+                    class="external-link-icon"
+                    viewBox="0 0 16 16"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M9.5 3H13v3.5M13 3 7.5 8.5M12 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2.5"
+                      stroke="currentColor"
+                      stroke-width="1.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                </a>
+              </a-menu-item>
+              <a-menu-item key="ant-design-vue-docs" class="external-link-item">
+                <a
+                  class="external-link"
+                  href="https://antdv.com/docs/vue/introduce-cn/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Ant Design Vue 组件库文档（中文站点，在新标签页打开）"
+                >
+                  <span class="external-link-text">Ant Design Vue 组件库</span>
+                  <svg
+                    class="external-link-icon"
+                    viewBox="0 0 16 16"
+                    width="12"
+                    height="12"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path
+                      d="M9.5 3H13v3.5M13 3 7.5 8.5M12 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2.5"
+                      stroke="currentColor"
+                      stroke-width="1.3"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      fill="none"
+                    />
+                  </svg>
+                </a>
+              </a-menu-item>
+            </a-menu>
+          </template>
+        </a-dropdown>
 
         <!-- 基础主题：一键在日间 / 夜间之间切换（扩展主题下点击回到日间） -->
         <a-button
@@ -741,28 +884,29 @@ function onContentWheel(event) {
             </a-menu>
           </template>
         </a-dropdown>
+
       </a-layout-header>
 
-      <!-- 面包屑：根据当前路由层级自动生成（a-breadcrumb 根元素自带 nav 语义） -->
-      <div class="app-breadcrumb-bar">
-        <a-breadcrumb separator="›" aria-label="面包屑导航">
-          <a-breadcrumb-item v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
-            <RouterLink v-if="crumb.clickable" :to="crumb.path" class="crumb-link">
-              {{ crumb.title }}
-            </RouterLink>
-            <span
-              v-else
-              class="crumb-text"
-              :class="{ 'crumb-current': index === breadcrumbs.length - 1 }"
-              :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
-            >
-              {{ crumb.title }}
-            </span>
-          </a-breadcrumb-item>
-        </a-breadcrumb>
-      </div>
+      <a-layout-content ref="contentRef" class="app-content">
+        <!-- 面包屑：放在滚动内容区内部，随页面内容正常滚动（不使用 fixed / sticky） -->
+        <div class="app-breadcrumb-bar">
+          <a-breadcrumb separator="›" aria-label="面包屑导航">
+            <a-breadcrumb-item v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
+              <RouterLink v-if="crumb.clickable" :to="crumb.path" class="crumb-link">
+                {{ crumb.title }}
+              </RouterLink>
+              <span
+                v-else
+                class="crumb-text"
+                :class="{ 'crumb-current': index === breadcrumbs.length - 1 }"
+                :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
+              >
+                {{ crumb.title }}
+              </span>
+            </a-breadcrumb-item>
+          </a-breadcrumb>
+        </div>
 
-      <a-layout-content class="app-content">
         <!-- 横向滚动容器：只有内容超宽时才出现横向滚动条 -->
         <div class="app-scroll" @wheel="onContentWheel">
           <RouterView />
@@ -770,6 +914,42 @@ function onContentWheel(event) {
         </div>
       </a-layout-content>
     </a-layout>
+
+    <!-- 回到顶部：内容区滚动后显示，点击平滑滚回顶部 -->
+    <div
+      class="back-to-top"
+      :class="{ 'is-visible': showBackToTop }"
+      :aria-hidden="showBackToTop ? 'false' : 'true'"
+    >
+      <a-button
+        type="primary"
+        shape="circle"
+        size="large"
+        class="back-to-top-btn"
+        aria-label="回到顶部"
+        title="回到顶部"
+        :tabindex="showBackToTop ? 0 : -1"
+        @click="scrollToTop"
+      >
+        <svg
+          class="back-to-top-icon"
+          viewBox="0 0 16 16"
+          width="16"
+          height="16"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M8 13V3M3.8 7.2 8 3l4.2 4.2"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+          />
+        </svg>
+      </a-button>
+    </div>
   </a-layout>
   </a-config-provider>
 </template>
@@ -854,9 +1034,9 @@ function onContentWheel(event) {
 }
 
 
-/* 面包屑：不改变原有内容区内边距，仅在其上方占一条窄栏 */
+/* 面包屑：位于滚动内容区内部，随内容滚动（不使用 fixed / sticky） */
 .app-breadcrumb-bar {
-  padding: 12px 24px 0;
+  padding: 12px 0 24px;
   overflow: hidden;
 }
 
@@ -898,7 +1078,7 @@ function onContentWheel(event) {
 
 @media (max-width: 575px) {
   .app-breadcrumb-bar {
-    padding: 8px 16px 0;
+    padding: 8px 0 16px;
   }
 
   .app-breadcrumb-bar :deep(.ant-breadcrumb) {
@@ -1027,8 +1207,8 @@ function onContentWheel(event) {
 }
 
 
-/* 主题切换按钮：推到顶部栏右侧，图标同样用 flex 精确居中 */
-.theme-toggle {
+/* 外部文档入口：位于头部右侧菜单组首位，用 auto 外边距把整组推到最右侧 */
+.external-links-trigger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1036,7 +1216,16 @@ function onContentWheel(event) {
 }
 
 
-/* 扩展主题菜单入口：与切换按钮并排，图标同样用 flex 精确居中 */
+/* 主题切换按钮：与外部文档入口并排，图标同样用 flex 精确居中 */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+}
+
+
+/* 扩展主题菜单入口：与切换按钮并排，图标 flex 精确居中 */
 .theme-menu-trigger {
   display: inline-flex;
   align-items: center;
@@ -1045,21 +1234,22 @@ function onContentWheel(event) {
 }
 
 
-.theme-icon {
+.theme-icon,
+.header-icon {
   display: block;
   flex: 0 0 auto;
 }
 
 
 .app-content {
-  /* 头部与面包屑固定，占满剩余高度并独立滚动 */
+  /* 头部固定，内容区（含面包屑）占满剩余高度并整体滚动 */
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   /* 滚动到边界时不把滚动链给页面根容器（禁止滚动冒泡 / 滚动链） */
   overscroll-behavior: contain;
-  padding: 24px;
+  padding: 0 24px 24px;
   scrollbar-width: thin;
   scrollbar-color: #bfbfbf @color-border-light;
 }
@@ -1118,9 +1308,65 @@ function onContentWheel(event) {
 }
 
 
+/* 回到顶部：固定在页面右侧靠上，仅在内容区发生滚动后显示 */
+.back-to-top {
+  position: fixed;
+  top: 88px;
+  right: 24px;
+  z-index: 890;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.9);
+  transform-origin: right top;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0s linear 0.2s;
+}
+
+.back-to-top.is-visible {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: scale(1);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    visibility 0s;
+}
+
+.back-to-top-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.back-to-top-btn:hover {
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  transform: translateY(-2px);
+}
+
+.back-to-top-icon {
+  display: block;
+  flex: 0 0 auto;
+}
+
+
 @media (max-width: 575px) {
   .app-content {
-    padding: 16px;
+    padding: 0 16px 16px;
+  }
+
+  .back-to-top {
+    top: 76px;
+    right: 12px;
   }
 }
 </style>
@@ -1164,6 +1410,48 @@ body.is-resizing-sider .sider-resizer::after {
   font-size: 12px;
   color: inherit;
   opacity: 0.65;
+}
+
+/* ---------------- 头部外部文档菜单（浮层挂在 body 上，需非 scoped 样式） ---------------- */
+.external-links-overlay .ant-dropdown-menu {
+  min-width: 200px;
+}
+
+.external-links-overlay .ant-dropdown-menu-item.external-link-item {
+  padding: 0;
+}
+
+.external-links-overlay .external-link-item .ant-dropdown-menu-title-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.external-links-overlay .external-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 12px;
+  color: inherit;
+}
+
+.external-links-overlay .external-link:hover {
+  color: inherit;
+}
+
+.external-links-overlay .external-link-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.external-links-overlay .external-link-icon {
+  display: block;
+  flex: 0 0 auto;
+  opacity: 0.65;
+}
+
+.external-links-overlay .external-link:hover .external-link-icon {
+  opacity: 1;
 }
 
 .theme-swatch {

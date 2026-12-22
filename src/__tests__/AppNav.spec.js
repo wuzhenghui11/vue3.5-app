@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
 import App from '@/App.vue'
@@ -225,6 +226,12 @@ describe('App 导航菜单（Ant Design 版）', () => {
     })
 
     const crumbs = wrapper.findAll('.app-breadcrumb-bar .ant-breadcrumb li')
+    // 面包屑位于滚动内容区内部（随内容滚动），不再固定在视口中
+    const content = wrapper.find('.app-content')
+    const bar = content.find('.app-breadcrumb-bar')
+    expect(bar.exists()).toBe(true)
+    expect(wrapper.find('.app-main > .app-breadcrumb-bar').exists()).toBe(false)
+    expect(bar.element.nextElementSibling?.classList.contains('app-scroll')).toBe(true)
     // li 内包含分隔符文本，这里去掉后再比较标题
     expect(crumbs.map((item) => item.text().replace(/›/g, '').trim())).toEqual([
       '首页',
@@ -664,5 +671,96 @@ describe('App 导航菜单（Ant Design 版）', () => {
     await vi.waitFor(() => {
       expect(wrapper2.find('.source-file').attributes('href')).toMatch(/^cursor:\/\/file\//)
     })
+  })
+
+  it('回到顶部按钮仅在内容区滚动后显示，点击后平滑滚动回顶部', async () => {
+    const wrapper = await mountApp()
+
+    await router.push('/component/prop-defaults')
+    await vi.waitFor(() => {
+      expect(router.currentRoute.value.path).toBe('/component/prop-defaults')
+    })
+    await flushPromises()
+
+    const buttonWrap = wrapper.find('.back-to-top')
+    expect(buttonWrap.exists()).toBe(true)
+    expect(buttonWrap.classes()).not.toContain('is-visible')
+    expect(buttonWrap.attributes('aria-hidden')).toBe('true')
+    expect(wrapper.find('.back-to-top-btn svg.back-to-top-icon').exists()).toBe(true)
+
+    const content = wrapper.find('.app-content').element
+    content.scrollTop = 180
+    content.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(buttonWrap.classes()).toContain('is-visible')
+    expect(buttonWrap.attributes('aria-hidden')).toBe('false')
+
+    const scrollToMock = vi.fn()
+    Object.defineProperty(content, 'scrollTo', {
+      configurable: true,
+      value: scrollToMock,
+    })
+    await wrapper.find('.back-to-top-btn').trigger('click')
+    expect(scrollToMock).toHaveBeenCalledTimes(1)
+    expect(scrollToMock).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+
+    // 平滑滚动结束：scrollTop 归零并触发 scroll 事件后按钮隐藏
+    content.scrollTop = 0
+    content.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(buttonWrap.classes()).not.toContain('is-visible')
+    expect(buttonWrap.attributes('aria-hidden')).toBe('true')
+  })
+
+  it('头部外部文档菜单提供 Vue 与 Ant Design Vue 两个外链菜单项', async () => {
+    const wrapper = await mountApp()
+
+    const trigger = wrapper.find('.external-links-trigger')
+    expect(trigger.exists()).toBe(true)
+    expect(trigger.attributes('aria-label')).toBe('外部文档')
+    expect(trigger.attributes('aria-haspopup')).toBe('menu')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    // 原有头部菜单控件保留，且外部文档按钮排在右侧菜单首位
+    expect(wrapper.find('.app-header .theme-toggle').exists()).toBe(true)
+    expect(wrapper.find('.app-header .theme-menu-trigger').exists()).toBe(true)
+    expect(wrapper.find('.app-header .app-trigger').exists()).toBe(true)
+    const headerMenuTriggers = wrapper.findAll(
+      '.app-header .external-links-trigger, .app-header .theme-toggle, .app-header .theme-menu-trigger',
+    )
+    expect(headerMenuTriggers).toHaveLength(3)
+    expect(headerMenuTriggers[0].classes()).toContain('external-links-trigger')
+    expect(headerMenuTriggers[1].classes()).toContain('theme-toggle')
+    expect(headerMenuTriggers[2].classes()).toContain('theme-menu-trigger')
+
+    try {
+      await trigger.trigger('mouseenter')
+      await flushPromises()
+      await nextTick()
+      await vi.waitFor(() => {
+        expect(document.querySelectorAll('.external-links-overlay .external-link').length).toBe(2)
+      })
+
+      const links = [...document.querySelectorAll('.external-links-overlay .external-link')]
+      expect(links.map((link) => link.getAttribute('href'))).toEqual([
+        'https://cn.vuejs.org/',
+        'https://antdv.com/docs/vue/introduce-cn/',
+      ])
+      expect(links.map((link) => link.textContent.replace(/\s+/g, ' ').trim())).toEqual([
+        'Vue 官方文档',
+        'Ant Design Vue 组件库',
+      ])
+      for (const link of links) {
+        expect(link.getAttribute('target')).toBe('_blank')
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer')
+        expect(link.getAttribute('aria-label')).toContain('在新标签页打开')
+        const icon = link.querySelector('.external-link-icon')
+        expect(icon, '缺少外链图标').toBeTruthy()
+        expect(icon.getAttribute('aria-hidden')).toBe('true')
+      }
+      expect(trigger.attributes('aria-expanded')).toBe('true')
+    } finally {
+      document.querySelectorAll('.external-links-overlay').forEach((el) => el.remove())
+    }
   })
 })
