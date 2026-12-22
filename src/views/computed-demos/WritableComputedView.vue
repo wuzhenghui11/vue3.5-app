@@ -99,16 +99,19 @@ const advancedEnabled = computed({
 })
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
 }
-.demo .block {
+
+.demo {
+.block {
   margin-bottom: 16px;
 }
-.demo .field {
+.field {
   width: 200px;
+}
 }
 </style>

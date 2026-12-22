@@ -88,26 +88,29 @@ const validScore = computed((prev) => {
 })
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
 }
-.demo .block {
+
+.demo {
+.block {
   margin-bottom: 16px;
 }
-.demo .code {
-  background: #f5f5f5;
+.code {
+  background: @color-bg-muted;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: @radius-md;
   font-size: 13px;
   overflow-x: auto;
   margin: 0;
 }
-.demo code {
-  background: #f5f5f5;
+code {
+  background: @color-bg-muted;
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: @radius-sm;
+}
 }
 </style>

@@ -42,12 +42,12 @@ function toggle(item) {
 }
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .panel {
   padding: 16px;
   background: #fff7e6;
   border: 1px solid #ffd591;
-  border-radius: 8px;
+  border-radius: @radius-lg;
 }
 
 .title {
@@ -71,7 +71,7 @@ function toggle(item) {
 }
 
 .done {
-  color: #8c8c8c;
+  color: @color-text-secondary;
   text-decoration: line-through;
 }
 

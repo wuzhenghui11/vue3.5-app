@@ -57,13 +57,14 @@ const goodLabelByGetter = useLabel(() => count)
 const goodLabelByRef = useLabel(toRef(() => count))
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .panel {
   padding: 16px;
-  background: #fafafa;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
+  background: @color-bg-subtle;
+  border: 1px solid @color-border-light;
+  border-radius: @radius-lg;
 }
+
 
 .panel-head {
   display: flex;
@@ -74,10 +75,12 @@ const goodLabelByRef = useLabel(toRef(() => count))
   margin-bottom: 12px;
 }
 
+
 .rows {
   display: grid;
   gap: 8px;
 }
+
 
 .row {
   display: flex;
@@ -85,29 +88,34 @@ const goodLabelByRef = useLabel(toRef(() => count))
   gap: 8px;
   align-items: center;
   padding: 10px 12px;
-  background: #fff;
-  border: 1px solid #f0f0f0;
+  background: @color-white;
+  border: 1px solid @color-border-light;
   border-left: 3px solid #d9d9d9;
-  border-radius: 6px;
+  border-radius: @radius-md;
 }
 
-.row.bad {
+
+.row {
+&.bad {
   border-left-color: #ff4d4f;
 }
-
-.row.good {
+&.good {
   border-left-color: #52c41a;
 }
+}
+
 
 .label {
   min-width: 120px;
   font-weight: 600;
 }
 
+
 .row b {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
+
 
 .tip {
   margin: 12px 0 0;

@@ -115,16 +115,18 @@ const notes = [
 ]
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   padding: 24px;
   margin: 0 auto;
 }
 
+
 .block {
   margin-bottom: 16px;
 }
+
 
 .flow-row {
   display: flex;
@@ -133,25 +135,29 @@ const notes = [
   align-items: center;
   padding: 10px 12px;
   margin-bottom: 12px;
-  background: #fafafa;
-  border: 1px solid #f0f0f0;
+  background: @color-bg-subtle;
+  border: 1px solid @color-border-light;
   border-left: 3px solid #1890ff;
-  border-radius: 6px;
+  border-radius: @radius-md;
 }
+
 
 .flow-label {
   font-weight: 600;
 }
 
+
 .flow-value {
   font-variant-numeric: tabular-nums;
 }
 
+
 .flow-arrow {
   margin-left: auto;
-  color: #8c8c8c;
+  color: @color-text-secondary;
   font-size: 12px;
 }
+
 
 .actions {
   display: flex;
@@ -160,6 +166,7 @@ const notes = [
   margin-bottom: 16px;
 }
 
+
 .log-dir {
   display: inline-block;
   min-width: 140px;
@@ -167,13 +174,16 @@ const notes = [
   font-weight: 600;
 }
 
-.log-dir.down {
+
+.log-dir {
+&.down {
   color: #1890ff;
 }
-
-.log-dir.up {
+&.up {
   color: #52c41a;
 }
+}
+
 
 .code {
   padding: 12px;
@@ -181,7 +191,7 @@ const notes = [
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.7;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 </style>

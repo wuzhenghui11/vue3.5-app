@@ -4,7 +4,7 @@
   </a-card>
 </template>
 
-<style scoped>
+<style lang="less" scoped>
 .about {
   max-width: 720px;
   margin: 0 auto;

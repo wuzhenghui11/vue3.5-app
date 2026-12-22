@@ -61,7 +61,7 @@ onMounted(() => {
   </a-card>
 </template>
 
-<style scoped>
+<style lang="less" scoped>
 .home {
   max-width: 720px;
   margin: 0 auto;

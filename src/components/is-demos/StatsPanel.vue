@@ -33,12 +33,12 @@ const stats = [
 ]
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .panel {
   padding: 16px;
   background: #e6f4ff;
   border: 1px solid #91caff;
-  border-radius: 8px;
+  border-radius: @radius-lg;
 }
 
 .title {
@@ -55,8 +55,8 @@ const stats = [
   flex: 1;
   padding: 8px;
   text-align: center;
-  background: #fff;
-  border-radius: 6px;
+  background: @color-white;
+  border-radius: @radius-md;
 }
 
 .value {
@@ -66,7 +66,7 @@ const stats = [
 }
 
 .label {
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
 
 .row {

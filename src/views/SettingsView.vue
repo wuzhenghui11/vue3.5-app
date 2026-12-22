@@ -42,7 +42,7 @@ const themeSettings = inject('themeSettings')
 const currentThemeLabel = computed(() => THEME_LABELS[themeSettings.themeMode.value])
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .settings-view {
   max-width: 720px;
   margin: 0 auto;

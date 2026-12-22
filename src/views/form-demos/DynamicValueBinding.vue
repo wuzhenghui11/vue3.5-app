@@ -186,7 +186,7 @@ const rawJson = computed(() =>
 )
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 840px;
   margin: 0 auto;
@@ -211,8 +211,8 @@ const rawJson = computed(() =>
 .code {
   margin: 0;
   padding: 12px;
-  border-radius: 6px;
-  background: #f5f5f5;
+  border-radius: @radius-md;
+  background: @color-bg-muted;
   font-size: 13px;
   overflow-x: auto;
 }

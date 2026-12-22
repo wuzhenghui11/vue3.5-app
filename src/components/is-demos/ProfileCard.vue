@@ -24,12 +24,12 @@ defineProps({
 const count = ref(0)
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .panel {
   padding: 16px;
   background: #f6ffed;
   border: 1px solid #b7eb8f;
-  border-radius: 8px;
+  border-radius: @radius-lg;
 }
 
 .profile {
@@ -45,7 +45,7 @@ const count = ref(0)
   width: 48px;
   height: 48px;
   font-weight: 600;
-  color: #fff;
+  color: @color-white;
   background: #52c41a;
   border-radius: 50%;
 }
@@ -56,7 +56,7 @@ const count = ref(0)
 
 .desc {
   margin: 0 0 8px;
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
 
 .row {

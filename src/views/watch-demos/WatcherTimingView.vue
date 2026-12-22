@@ -137,7 +137,7 @@ const modeRows = [
 ]
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   padding: 24px;
@@ -151,8 +151,8 @@ const modeRows = [
 .dom {
   padding: 12px;
   margin-bottom: 12px;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 
 .dom-value {
@@ -173,7 +173,7 @@ const modeRows = [
 
 .time {
   margin-right: 8px;
-  color: #8c8c8c;
+  color: @color-text-secondary;
   font-variant-numeric: tabular-nums;
 }
 
@@ -183,7 +183,7 @@ const modeRows = [
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.7;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 </style>

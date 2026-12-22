@@ -77,7 +77,7 @@ function reset() {
 }
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   margin: 0 auto;
@@ -94,8 +94,8 @@ function reset() {
   margin: 12px 0;
 }
 code {
-  background: #f5f5f5;
+  background: @color-bg-muted;
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: @radius-sm;
 }
 </style>

@@ -223,7 +223,7 @@ function onInspect(e) {
 }
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   margin: 0 auto;
@@ -249,8 +249,8 @@ function onInspect(e) {
   margin-bottom: 12px;
 }
 code {
-  background: #f5f5f5;
+  background: @color-bg-muted;
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: @radius-sm;
 }
 </style>

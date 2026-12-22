@@ -21,13 +21,13 @@ defineExpose({ count, add })
 await new Promise((resolve) => setTimeout(resolve, 600))
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .child {
   padding: 8px 12px;
   margin-bottom: 12px;
   color: #389e0d;
   background: #f6ffed;
   border: 1px solid #b7eb8f;
-  border-radius: 6px;
+  border-radius: @radius-md;
 }
 </style>

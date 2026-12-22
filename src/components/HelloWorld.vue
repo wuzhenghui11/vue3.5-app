@@ -19,7 +19,7 @@ defineProps({
   </a-card>
 </template>
 
-<style scoped>
+<style lang="less" scoped>
 .greetings {
   max-width: 720px;
   margin: 0 auto;

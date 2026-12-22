@@ -151,38 +151,41 @@ function remove(id) {
 }
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   margin: 0 auto;
   padding: 24px;
 }
-.demo .block {
+
+.demo {
+.block {
   margin-bottom: 16px;
 }
-.demo .field {
+.field {
   width: 160px;
 }
-.demo .add {
+.add {
   margin-top: 12px;
 }
-.demo .todo-list {
+.todo-list {
   margin-top: 12px;
 }
-.demo .note {
+.note {
   margin-top: 12px;
 }
-.demo .code {
-  background: #f5f5f5;
+.code {
+  background: @color-bg-muted;
   padding: 12px;
-  border-radius: 6px;
+  border-radius: @radius-md;
   font-size: 13px;
   overflow-x: auto;
   margin: 0;
 }
-.demo code {
-  background: #f5f5f5;
+code {
+  background: @color-bg-muted;
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: @radius-sm;
+}
 }
 </style>

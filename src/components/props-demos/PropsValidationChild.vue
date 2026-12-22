@@ -75,12 +75,12 @@ const statusValid = computed(() => validateStatus(props.status))
 const formattedText = computed(() => props.formatter('Hello Vue'))
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .panel {
   padding: 16px;
-  background: #fafafa;
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
+  background: @color-bg-subtle;
+  border: 1px solid @color-border-light;
+  border-radius: @radius-lg;
 }
 
 .panel-head {
@@ -99,10 +99,10 @@ const formattedText = computed(() => props.formatter('Hello Vue'))
 
 .row {
   padding: 10px 12px;
-  background: #fff;
-  border: 1px solid #f0f0f0;
+  background: @color-white;
+  border: 1px solid @color-border-light;
   border-left: 3px solid #1890ff;
-  border-radius: 6px;
+  border-radius: @radius-md;
 }
 
 .label {

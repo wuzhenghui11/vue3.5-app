@@ -101,7 +101,7 @@ const notes = [
 ]
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   padding: 24px;
@@ -124,9 +124,9 @@ const notes = [
   gap: 8px;
   align-items: center;
   padding: 10px 12px;
-  background: #fafafa;
-  border: 1px solid #f0f0f0;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border: 1px solid @color-border-light;
+  border-radius: @radius-md;
 }
 
 .control-label {
@@ -135,7 +135,7 @@ const notes = [
 }
 
 .control-hint {
-  color: #8c8c8c;
+  color: @color-text-secondary;
   font-size: 12px;
 }
 
@@ -145,7 +145,7 @@ const notes = [
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.7;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 </style>

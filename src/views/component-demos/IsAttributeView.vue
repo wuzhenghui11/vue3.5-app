@@ -159,7 +159,7 @@ const pitfalls = [
 ]
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   padding: 24px;
@@ -184,8 +184,8 @@ const pitfalls = [
 .tag-preview {
   margin: 0;
   padding: 12px;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 
 .compare {
@@ -202,7 +202,7 @@ const pitfalls = [
 .col-title {
   margin-bottom: 8px;
   font-size: 13px;
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
 
 .code {
@@ -211,7 +211,7 @@ const pitfalls = [
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.7;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 </style>

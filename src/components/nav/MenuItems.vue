@@ -51,7 +51,7 @@ defineProps({
 })
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 /* 分组标题包裹层占满整行，扩大 hover 命中区域 */
 .menu-title-wrap {
   display: flex;

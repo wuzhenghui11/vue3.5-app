@@ -22,7 +22,7 @@ const note = ref(`我是「${props.item.name}」的备注`)
   </a-space>
 </template>
 
-<style scoped>
+<style lang="less" scoped>
 .note {
   width: 240px;
 }

@@ -772,7 +772,7 @@ function onContentWheel(event) {
   </a-config-provider>
 </template>
 
-<style scoped>
+<style lang="less" scoped>
 .app-layout {
   /* 顶部栏与侧栏头部共用的高度基准，保证两者水平基准线完全一致 */
   --app-header-height: 64px;
@@ -780,8 +780,9 @@ function onContentWheel(event) {
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background: #f5f5f5;
+  background: @color-bg-muted;
 }
+
 
 /* 竖屏全屏、独立滚动的侧边栏 */
 .app-sider {
@@ -796,9 +797,10 @@ function onContentWheel(event) {
   /* 滚动到边界时不把滚动传递给页面主体 */
   overscroll-behavior: contain;
   z-index: 100;
-  border-right: 1px solid #f0f0f0;
+  border-right: 1px solid @color-border-light;
   scrollbar-gutter: stable;
 }
+
 
 /* 内容区为固定侧栏让出宽度（宽度由内联样式实时驱动） */
 .app-main {
@@ -808,6 +810,7 @@ function onContentWheel(event) {
   overflow: hidden;
   transition: margin-left 0.2s;
 }
+
 
 /* 侧栏拖拽手柄：贴右侧边缘，悬停显示 col-resize 与高亮线 */
 .sider-resizer {
@@ -821,6 +824,7 @@ function onContentWheel(event) {
   touch-action: none;
 }
 
+
 .sider-resizer::after {
   position: absolute;
   top: 0;
@@ -833,10 +837,12 @@ function onContentWheel(event) {
   transition: background-color 0.2s;
 }
 
+
 .sider-resizer:hover::after,
 .sider-resizer:focus-visible::after {
-  background: #8c8c8c;
+  background: @color-text-secondary;
 }
+
 
 /* 窄屏展开时以浮层形式覆盖内容 */
 @media (max-width: 991px) {
@@ -845,11 +851,13 @@ function onContentWheel(event) {
   }
 }
 
+
 /* 面包屑：不改变原有内容区内边距，仅在其上方占一条窄栏 */
 .app-breadcrumb-bar {
   padding: 12px 24px 0;
   overflow: hidden;
 }
+
 
 .app-breadcrumb-bar :deep(.ant-breadcrumb) {
   overflow: hidden;
@@ -858,27 +866,33 @@ function onContentWheel(event) {
   text-overflow: ellipsis;
 }
 
+
 .app-breadcrumb-bar :deep(.ant-breadcrumb-separator) {
   color: #bfbfbf;
 }
+
 
 .crumb-link {
   color: #0958d9;
 }
 
+
 .crumb-link:hover {
   color: #003eb3;
 }
 
+
 .crumb-text {
   color: #595959;
 }
+
 
 /* 最后一级：当前页面，弱化且不可点击（#737373 在白底仍满足 4.5:1） */
 .crumb-current {
   color: #737373;
   cursor: default;
 }
+
 
 @media (max-width: 575px) {
   .app-breadcrumb-bar {
@@ -889,6 +903,7 @@ function onContentWheel(event) {
     font-size: 13px;
   }
 }
+
 
 .app-brand {
   position: sticky;
@@ -910,9 +925,10 @@ function onContentWheel(event) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: @color-white;
+  border-bottom: 1px solid @color-border-light;
 }
+
 
 /*
  * 关闭菜单自带的右边框：antd 的 .ant-menu-light.ant-menu-root.ant-menu-inline
@@ -923,9 +939,11 @@ function onContentWheel(event) {
   border-inline-end: none;
 }
 
+
 .app-menu :deep(a) {
   color: inherit;
 }
+
 
 /*
  * 导航配色（默认 / 悬浮 / 激活 / 移动端共用同一套，antd 蓝色系）
@@ -939,16 +957,19 @@ function onContentWheel(event) {
   color: #1f1f1f;
 }
 
+
 .app-menu :deep(.ant-menu-item:hover),
 .app-menu :deep(.ant-menu-submenu-title:hover) {
   color: #0958d9;
   background-color: #f0f5ff;
 }
 
+
 .app-menu :deep(.ant-menu-item-selected) {
   color: #0958d9;
   background-color: #e6f4ff;
 }
+
 
 /* 选中项再次悬浮时加深一档，避免文字与背景对比度下降 */
 .app-menu :deep(.ant-menu-item-selected:hover) {
@@ -956,15 +977,18 @@ function onContentWheel(event) {
   background-color: #d6e4ff;
 }
 
+
 /* 含选中子项的分组标题：仅文字高亮，不再叠加背景，保持层级清晰 */
 .app-menu :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
   color: #0958d9;
 }
 
+
 /* 展开箭头属于非文字图形，保持 3:1 以上即可 */
 .app-menu :deep(.ant-menu-submenu-arrow) {
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
+
 
 .app-header {
   /* 吸附在视口顶部：页面滚动时导航栏不消失 */
@@ -978,9 +1002,10 @@ function onContentWheel(event) {
   line-height: normal;
   gap: 8px;
   padding: 0 16px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: @color-white;
+  border-bottom: 1px solid @color-border-light;
 }
+
 
 .app-trigger {
   /* 用 flex 居中替代基线对齐，消除图标上下偏移 */
@@ -990,6 +1015,7 @@ function onContentWheel(event) {
   font-size: 16px;
 }
 
+
 /* SVG 图标：block 级 + 固定尺寸，避免基线对齐和字体度量带来的偏移 */
 .trigger-icon {
   display: block;
@@ -997,6 +1023,7 @@ function onContentWheel(event) {
   width: 16px;
   height: 16px;
 }
+
 
 /* 主题切换按钮：推到顶部栏右侧，图标同样用 flex 精确居中 */
 .theme-toggle {
@@ -1006,6 +1033,7 @@ function onContentWheel(event) {
   margin-left: auto;
 }
 
+
 /* 扩展主题菜单入口：与切换按钮并排，图标同样用 flex 精确居中 */
 .theme-menu-trigger {
   display: inline-flex;
@@ -1014,10 +1042,12 @@ function onContentWheel(event) {
   margin-left: 4px;
 }
 
+
 .theme-icon {
   display: block;
   flex: 0 0 auto;
 }
+
 
 .app-content {
   /* 头部与面包屑固定，占满剩余高度并独立滚动 */
@@ -1029,27 +1059,32 @@ function onContentWheel(event) {
   overscroll-behavior: contain;
   padding: 24px;
   scrollbar-width: thin;
-  scrollbar-color: #bfbfbf #f0f0f0;
+  scrollbar-color: #bfbfbf @color-border-light;
 }
+
 
 /* 内容区竖向滚动条：与侧栏保持一致的细滚动条样式 */
 .app-content::-webkit-scrollbar {
   width: 8px;
 }
 
+
 .app-content::-webkit-scrollbar-track {
-  background: #f0f0f0;
+  background: @color-border-light;
   border-radius: 4px;
 }
+
 
 .app-content::-webkit-scrollbar-thumb {
   background: #bfbfbf;
   border-radius: 4px;
 }
 
+
 .app-content::-webkit-scrollbar-thumb:hover {
-  background: #8c8c8c;
+  background: @color-text-secondary;
 }
+
 
 /* 横向滚动容器：只在子元素超宽时出现滚动条，内边距由外层 .app-content 保持 */
 .app-scroll {
@@ -1058,27 +1093,28 @@ function onContentWheel(event) {
   overscroll-behavior-x: contain;
   /* Firefox 滚动条样式 */
   scrollbar-width: thin;
-  scrollbar-color: #bfbfbf #f0f0f0;
+  scrollbar-color: #bfbfbf @color-border-light;
 }
+
 
 /* WebKit 滚动条样式，与 Ant Design 风格保持一致 */
-.app-scroll::-webkit-scrollbar {
+.app-scroll {
+&::-webkit-scrollbar {
   height: 8px;
 }
-
-.app-scroll::-webkit-scrollbar-track {
-  background: #f0f0f0;
+&::-webkit-scrollbar-track {
+  background: @color-border-light;
   border-radius: 4px;
 }
-
-.app-scroll::-webkit-scrollbar-thumb {
+&::-webkit-scrollbar-thumb {
   background: #bfbfbf;
   border-radius: 4px;
 }
-
-.app-scroll::-webkit-scrollbar-thumb:hover {
-  background: #8c8c8c;
+&::-webkit-scrollbar-thumb:hover {
+  background: @color-text-secondary;
 }
+}
+
 
 @media (max-width: 575px) {
   .app-content {
@@ -1087,7 +1123,7 @@ function onContentWheel(event) {
 }
 </style>
 
-<style>
+<style lang="less">
 /* 作用于 body 的拖拽状态样式：scoped 样式无法直接命中 body，因此放在非 scoped 块 */
 body.is-resizing-sider {
   cursor: col-resize;
@@ -1102,7 +1138,7 @@ body.is-resizing-sider .app-main {
 
 /* 拖拽过程中指示线同样保持灰色（与 hover 一致） */
 body.is-resizing-sider .sider-resizer::after {
-  background: #8c8c8c;
+  background: @color-text-secondary;
 }
 
 /* ---------------- 扩展主题菜单（浮层挂在 body 上，需非 scoped 样式） ----------------
@@ -1213,7 +1249,7 @@ body.theme-dark .app-menu .ant-menu-submenu-selected > .ant-menu-submenu-title {
 }
 
 body.theme-dark .app-menu .ant-menu-submenu-arrow {
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
 
 /* 面包屑 */
@@ -1230,7 +1266,7 @@ body.theme-dark .crumb-text {
 }
 
 body.theme-dark .crumb-current {
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
 
 body.theme-dark .app-breadcrumb-bar .ant-breadcrumb-separator {
@@ -1268,7 +1304,7 @@ body.theme-dark .app-scroll::-webkit-scrollbar-thumb {
 body.theme-dark .app-sider::-webkit-scrollbar-thumb:hover,
 body.theme-dark .app-content::-webkit-scrollbar-thumb:hover,
 body.theme-dark .app-scroll::-webkit-scrollbar-thumb:hover {
-  background: #8c8c8c;
+  background: @color-text-secondary;
 }
 
 /* ---------------- 暖阳主题：自定义样式部分 ----------------
@@ -1638,7 +1674,7 @@ body.theme-eye-green .app-scroll::-webkit-scrollbar-thumb:hover {
 }
 
 /* ---------------- 护眼主题：内容区域写死的浅色背景统一跟随主题 ----------------
- * demo 页面 / 子组件中把面板、代码预览区等写死为 #fafafa / #f5f5f5 等中性浅色，
+ * demo 页面 / 子组件中把面板、代码预览区等写死为 @color-bg-subtle / @color-bg-muted 等中性浅色，
  * 这些颜色在护眼主题下不会变化。这里统一覆盖为 palette 定义值（body 上的 CSS 变量），
  * 保证护眼模式与护眼绿切换时，主内容容器、卡片、列表等元素背景即时同步刷新。
  */

@@ -296,45 +296,53 @@ const echoJson = computed(() =>
 )
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 840px;
   margin: 0 auto;
 }
 
+
 .lead {
   margin-bottom: 16px;
 }
+
 
 .block {
   margin-bottom: 16px;
 }
 
+
 .field-control {
   width: 240px;
 }
 
-.items .item-name {
+
+.items {
+.item-name {
   width: 90px;
 }
-
-.items .qty {
+.qty {
   width: 80px;
 }
+}
+
 
 .summary {
   margin-bottom: 12px;
 }
 
+
 .payable {
   margin-bottom: 12px;
 }
 
+
 .code {
   margin: 0;
   padding: 12px;
-  border-radius: 6px;
-  background: #f5f5f5;
+  border-radius: @radius-md;
+  background: @color-bg-muted;
   font-size: 13px;
   overflow-x: auto;
 }

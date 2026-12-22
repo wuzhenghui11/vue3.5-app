@@ -67,7 +67,7 @@ const notes = [
 ]
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   padding: 24px;
@@ -91,7 +91,7 @@ const notes = [
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.7;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 </style>

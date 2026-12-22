@@ -112,7 +112,7 @@ function callAfter() {
 }
 </script>
 
-<style scoped>
+<style lang="less" scoped>
 .demo {
   max-width: 720px;
   padding: 24px;
@@ -134,7 +134,7 @@ function callAfter() {
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  color: #8c8c8c;
+  color: @color-text-secondary;
 }
 
 .code {
@@ -143,7 +143,7 @@ function callAfter() {
   overflow-x: auto;
   font-size: 13px;
   line-height: 1.7;
-  background: #fafafa;
-  border-radius: 6px;
+  background: @color-bg-subtle;
+  border-radius: @radius-md;
 }
 </style>
