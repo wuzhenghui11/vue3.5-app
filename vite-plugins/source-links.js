@@ -1,5 +1,7 @@
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
+import process from 'node:process'
 import { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
 
@@ -252,6 +254,78 @@ function buildEditorArgs(args, { file, line, column }) {
   )
 }
 
+function isExecutableFile(file) {
+  try {
+    if (!fs.statSync(file).isFile()) return false
+    fs.accessSync(file, fs.constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function findInPath(command, pathEnv) {
+  if (command.includes('/') || command.includes('\\')) {
+    return isExecutableFile(command) ? command : null
+  }
+  const dirs = String(pathEnv || '')
+    .split(path.delimiter)
+    .filter(Boolean)
+  for (const dir of dirs) {
+    const candidate = path.join(dir, command)
+    if (isExecutableFile(candidate)) return candidate
+  }
+  return null
+}
+
+/** macOS 应用内自带 CLI 的常见路径（用于 code / cursor 等未加入 PATH 的终端） */
+function macAppCandidates(command) {
+  const base = path.basename(command)
+  const relativePaths = {
+    code: [
+      'Visual Studio Code.app/Contents/Resources/app/bin/code',
+      'Visual Studio Code - Insiders.app/Contents/Resources/app/bin/code',
+    ],
+    cursor: ['Cursor.app/Contents/Resources/app/bin/cursor'],
+    webstorm: ['WebStorm.app/Contents/MacOS/webstorm'],
+    idea: [
+      'IntelliJ IDEA.app/Contents/MacOS/idea',
+      'IntelliJ IDEA CE.app/Contents/MacOS/idea',
+    ],
+    subl: ['Sublime Text.app/Contents/SharedSupport/bin/subl'],
+  }[base]
+  if (!relativePaths) return []
+  const prefixes = ['/Applications', path.join(os.homedir(), 'Applications')]
+  return prefixes.flatMap((prefix) => relativePaths.map((rel) => path.join(prefix, rel)))
+}
+
+/**
+ * 解析编辑器可执行文件：
+ * 1) 先在 PATH 中查找；
+ * 2) 纯命令名在 macOS 上找不到时，回退到应用包内自带 CLI（如 VS Code 的 bin/code），
+ *    无需手动执行 "Install 'code' command in PATH"。
+ */
+export function resolveEditorCommand(command, options = {}) {
+  const {
+    pathEnv = process.env.PATH || '',
+    platform = process.platform,
+    candidates,
+  } = options
+  const trimmed = typeof command === 'string' ? command.trim() : ''
+  if (!trimmed) return trimmed
+
+  const inPath = findInPath(trimmed, pathEnv)
+  if (inPath) return inPath
+
+  if (platform === 'darwin' && !trimmed.includes('/') && !trimmed.includes('\\')) {
+    const list = candidates ?? macAppCandidates(trimmed)
+    for (const candidate of list) {
+      if (isExecutableFile(candidate)) return candidate
+    }
+  }
+  return trimmed
+}
+
 /**
  * 创建本地打开编辑器端点处理器（仅本地开发服务器使用）：
  * - 仅接受来自 loopback 的同源 POST JSON 请求；
@@ -328,6 +402,7 @@ export function createOpenEditorHandler({ root, spawnImpl = spawn }) {
     const line = Number.isInteger(body.line) && body.line > 0 ? body.line : 1
     const column = Number.isInteger(body.column) && body.column > 0 ? body.column : 1
     const args = buildEditorArgs(editor.args, { file, line, column })
+    const resolvedCommand = resolveEditorCommand(editor.command)
 
     await new Promise((resolve) => {
       let settled = false
@@ -340,7 +415,7 @@ export function createOpenEditorHandler({ root, spawnImpl = spawn }) {
 
       let child
       try {
-        child = spawnImpl(editor.command, args, {
+        child = spawnImpl(resolvedCommand, args, {
           cwd: root,
           detached: true,
           stdio: 'ignore',

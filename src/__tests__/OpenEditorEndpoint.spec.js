@@ -3,7 +3,7 @@ import { Readable } from 'node:stream'
 import { EventEmitter } from 'node:events'
 import path from 'node:path'
 import process from 'node:process'
-import { createOpenEditorHandler } from '../../vite-plugins/source-links.js'
+import { createOpenEditorHandler, resolveEditorCommand } from '../../vite-plugins/source-links.js'
 
 const root = process.cwd()
 const targetFile = path.resolve(root, 'src/views/component-demos/PropDefaultsView.vue')
@@ -97,7 +97,7 @@ describe('本地打开编辑器端点 /__open-editor', () => {
       column: 2,
     })
     expect(calls).toHaveLength(1)
-    expect(calls[0].command).toBe('code')
+    expect(calls[0].command).toBe(resolveEditorCommand('code'))
     expect(calls[0].args).toEqual(['-r', '-g', `${posixTarget}:3:2`])
     expect(calls[0].options.shell).toBe(false)
   })
@@ -110,7 +110,7 @@ describe('本地打开编辑器端点 /__open-editor', () => {
 
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body)).toMatchObject({ ok: true, editor: 'sublime' })
-    expect(calls[0].command).toBe('subl')
+    expect(calls[0].command).toBe(resolveEditorCommand('subl'))
     expect(calls[0].args).toEqual([`${posixTarget}:1:1`])
   })
 
@@ -181,5 +181,33 @@ describe('本地打开编辑器端点 /__open-editor', () => {
     const res = await callHandler(handler, { file: targetFile, editor: 'vscode' })
     expect(res.statusCode).toBe(404)
     expect(JSON.parse(res.body).error).toContain('未找到命令 "code"')
+  })
+})
+
+describe('resolveEditorCommand 命令解析', () => {
+  it('优先在 PATH 目录中查找可执行文件', () => {
+    const dir = path.dirname(process.execPath)
+    const name = path.basename(process.execPath)
+    expect(resolveEditorCommand(name, { pathEnv: dir })).toBe(process.execPath)
+  })
+
+  it('PATH 未命中时在 macOS 回退到候选应用内 CLI', () => {
+    expect(
+      resolveEditorCommand('my-editor', {
+        pathEnv: '',
+        platform: 'darwin',
+        candidates: [process.execPath],
+      }),
+    ).toBe(process.execPath)
+  })
+
+  it('非 macOS 不回退候选路径，找不到时保持原命令', () => {
+    expect(
+      resolveEditorCommand('my-editor', {
+        pathEnv: '',
+        platform: 'linux',
+        candidates: [process.execPath],
+      }),
+    ).toBe('my-editor')
   })
 })
