@@ -167,6 +167,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/PropDefaultsView.vue'),
       meta: { title: '默认值工厂' },
     },
+    {
+      path: '/component/attr-fallthrough',
+      name: 'component-attr-fallthrough',
+      component: () => import('@/views/component-demos/AttrFallthroughView.vue'),
+      meta: { title: 'Attribute 透传' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
