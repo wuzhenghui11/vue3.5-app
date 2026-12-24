@@ -173,6 +173,12 @@ const router = createRouter({
       component: () => import('@/views/component-demos/AttrFallthroughView.vue'),
       meta: { title: 'Attribute 透传' },
     },
+    {
+      path: '/component/async-component',
+      name: 'component-async',
+      component: () => import('@/views/component-demos/AsyncComponentView.vue'),
+      meta: { title: '异步组件懒加载' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
