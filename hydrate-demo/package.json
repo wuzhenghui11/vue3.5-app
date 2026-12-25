@@ -1,0 +1,18 @@
+{
+  "name": "vue-lazy-hydration-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vue 3.5 SSR 五种惰性水合（hydrate）策略独立演示工程",
+  "scripts": {
+    "dev": "node server.mjs",
+    "dev:ssr": "node server.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "vite": "^6.2.1"
+  }
+}

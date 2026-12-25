@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vue 惰性水合（Lazy Hydration）演示</title>
+    <!-- 服务端渲染时把全局样式内联进 head，保证水合前也有完整样式 -->
+    <!--app-css-->
+  </head>
+  <body>
+    <!-- SSR 产物会替换掉这里的占位注释 -->
+    <div id="app"><!--app-html--></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
