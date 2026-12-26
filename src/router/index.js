@@ -179,6 +179,30 @@ const router = createRouter({
       component: () => import('@/views/component-demos/AsyncComponentView.vue'),
       meta: { title: '异步组件懒加载' },
     },
+    {
+      path: '/composables/shared-filter',
+      name: 'composables-shared-filter',
+      component: () => import('@/views/composables-demos/SharedFilterView.vue'),
+      meta: { title: '状态共享 useSharedFilter' },
+    },
+    {
+      path: '/composables/scroll-progress',
+      name: 'composables-scroll-progress',
+      component: () => import('@/views/composables-demos/ScrollProgressView.vue'),
+      meta: { title: '副作用处理 useScrollProgress' },
+    },
+    {
+      path: '/composables/async-data',
+      name: 'composables-async-data',
+      component: () => import('@/views/composables-demos/AsyncDataView.vue'),
+      meta: { title: '业务封装 useAsyncData' },
+    },
+    {
+      path: '/plugin/examples',
+      name: 'plugin-examples',
+      component: () => import('@/views/plugin-demos/PluginExamplesView.vue'),
+      meta: { title: 'Vue 插件示例' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
