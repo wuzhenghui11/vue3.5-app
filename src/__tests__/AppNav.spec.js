@@ -5,6 +5,9 @@ import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
 import App from '@/App.vue'
 import router from '@/router'
+import formatterPlugin from '@/plugins/formatterPlugin'
+import directivePlugin from '@/plugins/directivePlugin'
+import toastPlugin from '@/plugins/toastPlugin'
 
 const OPEN_KEYS_KEY = 'vue-app:menu-open-keys'
 
@@ -50,7 +53,7 @@ async function mountApp() {
 
   const wrapper = mount(App, {
     global: {
-      plugins: [Antd, router, createPinia()],
+      plugins: [Antd, router, createPinia(), formatterPlugin, directivePlugin, toastPlugin],
     },
   })
 

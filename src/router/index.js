@@ -198,6 +198,12 @@ const router = createRouter({
       meta: { title: '业务封装 useAsyncData' },
     },
     {
+      path: '/directive/lifecycle',
+      name: 'directive-lifecycle',
+      component: () => import('@/views/directive-demos/DirectiveLifecycleView.vue'),
+      meta: { title: '指令生命周期' },
+    },
+    {
       path: '/plugin/examples',
       name: 'plugin-examples',
       component: () => import('@/views/plugin-demos/PluginExamplesView.vue'),

@@ -8,6 +8,9 @@ import Antd from 'ant-design-vue'
 
 import App from './App.vue'
 import router from './router'
+import formatterPlugin from './plugins/formatterPlugin'
+import directivePlugin from './plugins/directivePlugin'
+import toastPlugin from './plugins/toastPlugin'
 
 const app = createApp(App)
 
@@ -37,5 +40,10 @@ app.use(pinia)
 app.use(router)
 // 全量注册 ant-design-vue；v4 使用 CSS-in-JS 运行时注入样式，无需单独引入 css
 app.use(Antd)
+
+// 插件只需在应用入口注册一次，之后所有组件都可以通过对应 API 使用
+app.use(formatterPlugin, { locale: 'zh-CN', currency: 'CNY' })
+app.use(directivePlugin)
+app.use(toastPlugin)
 
 app.mount('#app')
