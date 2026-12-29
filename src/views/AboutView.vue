@@ -4,6 +4,9 @@
   </a-card>
 </template>
 
+<plugin-test>
+  123
+</plugin-test>
 <style lang="less" scoped>
 .about {
   max-width: 720px;

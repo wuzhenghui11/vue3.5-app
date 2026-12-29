@@ -1,5 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
+const AboutView = import('@/views/AboutView.vue')
+
+console.log(AboutView);
+AboutView.then((result) => {
+  console.log(result)
+});
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -16,7 +22,7 @@ const router = createRouter({
       // route level code-splitting
       // this generates a separate chunk (About.[hash].js) for this route
       // which is lazy-loaded when the route is visited.
-      component: () => import('@/views/AboutView.vue'),
+      component: () => AboutView,
       meta: { title: '关于' },
     },
     {
@@ -224,6 +230,13 @@ const router = createRouter({
       meta: { hidden: true, title: '404' },
     },
   ],
+})
+
+// 路由切换后，用路由配置里的 meta.title 同步浏览器标签页标题
+router.afterEach((to) => {
+  if (to.meta?.title) {
+    document.title = to.meta.title
+  }
 })
 
 export default router
