@@ -35,6 +35,13 @@ const router = createRouter({
       // which is lazy-loaded when the route is visited.
       component: () => AboutView,
       meta: { title: '关于' },
+      // children: [
+      //   {
+      //     path: '',
+      //     name: 'home',
+      //     component: HomeView
+      //   }
+      // ]
     },
     {
       path: '/settings',
