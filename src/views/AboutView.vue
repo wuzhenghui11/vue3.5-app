@@ -1,12 +1,27 @@
 <template>
   <a-card class="about" title="About">
-    <a-result status="info" title="This is an about page" sub-title="这是一个关于页面的示例。" />
+    <a-result
+      @click="goSettings"
+      status="info"
+      title="This is an about page"
+      sub-title="这是一个关于页面的示例。"
+    />
   </a-card>
 </template>
 
 <plugin-test>
   123
 </plugin-test>
+<script setup>
+import { useRoute, useRouter } from 'vue-router'
+const router = useRouter()
+const route = useRoute()
+
+function goSettings () {
+  // router.push('/settings#team')
+}
+console.dir(route);
+</script>
 <style lang="less" scoped>
 .about {
   max-width: 720px;

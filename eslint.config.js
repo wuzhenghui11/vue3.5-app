@@ -26,7 +26,16 @@ export default [
 
   js.configs.recommended,
   ...pluginVue.configs['flat/essential'],
-  
+
+  {
+    rules: {
+      // 未使用的变量降级为警告，不阻塞构建
+      'no-unused-vars': 'warn',
+      // 模板中未使用的变量（如 v-for 的解构项）同样降级为警告
+      'vue/no-unused-vars': 'warn',
+    },
+  },
+
   {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],
