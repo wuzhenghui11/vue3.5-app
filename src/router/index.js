@@ -1,6 +1,16 @@
-import { createRouter, /* createWebHistory */ createWebHashHistory } from 'vue-router'
+import {
+  createRouter,
+  isNavigationFailure,
+  NavigationFailureType,
+  /* createWebHistory */ createWebHashHistory,
+} from 'vue-router'
+import NProgress from 'nprogress'
+import 'nprogress/nprogress.css'
 import HomeView from '@/views/HomeView.vue'
 const AboutView = import('@/views/AboutView.vue')
+
+// 顶部进度条：隐藏右上角旋转 spinner，让进度条更简洁
+NProgress.configure({ showSpinner: false, minimum: 0.1, speed: 400, trickleSpeed: 200 })
 
 console.log(AboutView);
 AboutView.then((result) => {
@@ -233,11 +243,25 @@ const router = createRouter({
   ],
 })
 
-// 路由切换后，用路由配置里的 meta.title 同步浏览器标签页标题
-router.afterEach((to) => {
+// 路由切换开始：启动进度条
+router.beforeEach(() => {
+  NProgress.start()
+})
+
+// 路由切换完成（包含失败场景）：结束进度条，并用 meta.title 同步标签页标题
+router.afterEach((to, from, failure) => {
+  // 被新的导航「取消」时交给新导航的进度条接管，避免把正在进行的进度条提前收起
+  if (!isNavigationFailure(failure, NavigationFailureType.cancelled)) {
+    NProgress.done()
+  }
   if (to.meta?.title) {
     document.title = to.meta.title
   }
+})
+
+// 路由导航过程中抛出异常时，同样收尾进度条，避免进度条卡住不消失
+router.onError(() => {
+  NProgress.done()
 })
 
 export default router
