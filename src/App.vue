@@ -1,8 +1,106 @@
+<template>
+  <a-config-provider :theme="themeConfig">
+    <a-layout class="app-layout">
+      <!-- 侧边导航栏：品牌区、菜单树与宽度拖拽手柄 -->
+      <SideNav
+        :menu-tree="menuTree"
+        :collapsed="collapsed"
+        :sider-width="siderWidth"
+        :is-mobile="isMobile"
+        @update-collapsed="collapsed = $event"
+        @update-width="updateSiderWidth"
+      />
+
+      <a-layout
+        class="app-main"
+        :class="{ 'is-collapsed': collapsed || isMobile }"
+        :style="{ marginLeft: collapsed || isMobile ? '0px' : `${siderWidth}px` }"
+      >
+        <!-- 头部导航栏：菜单开关、外部文档入口、主题切换与扩展主题菜单 -->
+        <AppHeader
+          :collapsed="collapsed"
+          :theme-mode="themeMode"
+          :is-dark="isDark"
+          :base-toggle-label="baseToggleLabel"
+          :selected-extra-theme-keys="selectedExtraThemeKeys"
+          :eye-care-enabled="eyeCareEnabled"
+          @toggle-sider="collapsed = !collapsed"
+          @toggle-theme="toggleTheme"
+          @select-theme="onThemeMenuSelect"
+        />
+
+        <a-layout-content ref="contentRef" class="app-content">
+          <!-- 面包屑：放在滚动内容区内部，随页面内容正常滚动（不使用 fixed / sticky） -->
+          <div class="app-breadcrumb-bar">
+            <a-breadcrumb separator="›" aria-label="面包屑导航">
+              <a-breadcrumb-item v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
+                <RouterLink v-if="crumb.clickable" :to="crumb.path" class="crumb-link">
+                  {{ crumb.title }}
+                </RouterLink>
+                <span
+                  v-else
+                  class="crumb-text"
+                  :class="{ 'crumb-current': index === breadcrumbs.length - 1 }"
+                  :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
+                >
+                  {{ crumb.title }}
+                </span>
+              </a-breadcrumb-item>
+            </a-breadcrumb>
+          </div>
+
+          <!-- 横向滚动容器：只有内容超宽时才出现横向滚动条 -->
+          <div class="app-scroll" @wheel="onContentWheel">
+            <RouterView />
+            <SourceLinks />
+          </div>
+        </a-layout-content>
+      </a-layout>
+
+      <!-- 回到顶部：内容区滚动后显示，点击平滑滚回顶部 -->
+      <div
+        class="back-to-top"
+        :class="{ 'is-visible': showBackToTop }"
+        :aria-hidden="showBackToTop ? 'false' : 'true'"
+      >
+        <a-button
+          type="primary"
+          shape="circle"
+          size="large"
+          class="back-to-top-btn"
+          aria-label="回到顶部"
+          title="回到顶部"
+          :tabindex="showBackToTop ? 0 : -1"
+          @click="scrollToTop"
+        >
+          <svg
+            class="back-to-top-icon"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M8 13V3M3.8 7.2 8 3l4.2 4.2"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              fill="none"
+            />
+          </svg>
+        </a-button>
+      </div>
+    </a-layout>
+  </a-config-provider>
+</template>
 <script setup>
 import { computed, ref, watch, provide, onMounted, onUnmounted } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { theme as antdTheme } from 'ant-design-vue'
-import MenuItems from './components/nav/MenuItems.vue'
+import SideNav from './components/layout/SideNav.vue'
+import AppHeader from './components/layout/AppHeader.vue'
 import SourceLinks from './components/nav/SourceLinks.vue'
 import {
   THEMES,
@@ -65,9 +163,11 @@ const selectedExtraThemeKeys = computed(() =>
   extraThemeKeySet.has(themeMode.value) ? [themeMode.value] : [],
 )
 
-const themeMenuLabel = '更多主题色'
-
-function onThemeMenuSelect({ key }) {
+/**
+ * 扩展主题菜单选中回调：头部组件只负责把点击的 key 抛出来，
+ * 主题状态与切换逻辑仍集中由 App 管理。
+ */
+function onThemeMenuSelect(key) {
   // 开关型主题（护眼）：与系统设置共用 setEyeCare，点击在启用 / 关闭之间切换，
   // 关闭时恢复启用前的主题，保证顶部菜单与设置页状态始终一致。
   if (TOGGLE_THEME_KEYS.has(key)) {
@@ -75,13 +175,6 @@ function onThemeMenuSelect({ key }) {
     return
   }
   if (themeMode.value !== key) setTheme(key)
-}
-
-// 头部「外部文档」菜单：点击菜单项（在新标签页打开链接）后收起菜单
-const externalMenuOpen = ref(false)
-
-function onExternalMenuClick() {
-  externalMenuOpen.value = false
 }
 
 // antd 组件通过算法 / token 切换主题；自定义样式通过 body 上的主题类切换
@@ -197,11 +290,6 @@ onUnmounted(() => {
 })
 
 // ---------------- 菜单配置 ----------------
-// 菜单展开状态持久化使用的 key
-const OPEN_KEYS_STORAGE_KEY = 'vue-app:menu-open-keys'
-// 分组菜单默认是否展开：true = 默认展开
-const DEFAULT_EXPANDED = true
-
 /** 把路径片段转成可读标题，如 key-aliases -> Key Aliases */
 function prettify(segment) {
   return segment
@@ -264,23 +352,6 @@ function buildMenuTree(records) {
 
 const menuTree = buildMenuTree(router.getRoutes())
 
-const activePath = computed(() => route.path)
-
-// ---------------- 展开状态（含本地记忆） ----------------
-function collectGroupPaths(nodes, acc = []) {
-  for (const node of nodes) {
-    if (node.children.length > 0) {
-      acc.push(node.path)
-      collectGroupPaths(node.children, acc)
-    }
-  }
-  return acc
-}
-
-const groupPaths = collectGroupPaths(menuTree)
-const groupPathSet = new Set(groupPaths)
-
-// 自身带页面的分组：选中时要落到「总览」子项上
 function flattenNodes(nodes, acc = []) {
   for (const node of nodes) {
     acc.push(node)
@@ -288,43 +359,6 @@ function flattenNodes(nodes, acc = []) {
   }
   return acc
 }
-
-const ownRouteGroupPaths = new Set(
-  flattenNodes(menuTree)
-    .filter((node) => node.route && node.children.length > 0)
-    .map((node) => node.path),
-)
-
-function loadOpenKeys() {
-  try {
-    const raw = localStorage.getItem(OPEN_KEYS_STORAGE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return null
-    return parsed.filter((item) => typeof item === 'string')
-  } catch {
-    return null
-  }
-}
-
-function persistOpenKeys(keys) {
-  try {
-    localStorage.setItem(OPEN_KEYS_STORAGE_KEY, JSON.stringify(keys))
-  } catch {
-    // 隐私模式等场景写入失败时忽略，不影响交互
-  }
-}
-
-const openKeys = ref(loadOpenKeys() ?? (DEFAULT_EXPANDED ? groupPaths : []))
-
-// 初始化时也写入一次，保证「默认展开」同样被记忆
-watch(openKeys, (keys) => persistOpenKeys(keys), { deep: true, immediate: true })
-
-// 选中项：分组自身有页面时，映射到对应的「总览」子项
-const selectedKeys = computed(() => {
-  const path = activePath.value
-  return [ownRouteGroupPaths.has(path) ? `${path}__self` : path]
-})
 
 // ---------------- 响应式：窄屏收起侧栏 ----------------
 const collapsed = ref(false)
@@ -356,7 +390,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', syncCollapsedByWidth)
 })
 
-// ---------------- 侧栏宽度拖拽 ----------------
+// ---------------- 侧栏宽度（拖拽交互在 SideNav 组件内，宽度由 App 持有） ----------------
 const SIDER_WIDTH_KEY = 'vue-app:sider-width'
 const SIDER_MIN_WIDTH = 200
 const SIDER_MAX_WIDTH = 500
@@ -378,63 +412,16 @@ function loadSiderWidth() {
 }
 
 const siderWidth = ref(loadSiderWidth())
-let resizing = false
-let resizeStartX = 0
-let resizeStartWidth = 0
 
-function clampWidth(width) {
-  return Math.min(SIDER_MAX_WIDTH, Math.max(SIDER_MIN_WIDTH, width))
-}
-
-function persistSiderWidth() {
+/** SideNav 拖拽 / 键盘调整宽度后回写并持久化 */
+function updateSiderWidth(width) {
+  siderWidth.value = width
   try {
-    localStorage.setItem(SIDER_WIDTH_KEY, String(siderWidth.value))
+    localStorage.setItem(SIDER_WIDTH_KEY, String(width))
   } catch {
     // 写入失败不影响使用
   }
 }
-
-function onResizeMove(event) {
-  if (!resizing) return
-  siderWidth.value = clampWidth(resizeStartWidth + (event.clientX - resizeStartX))
-}
-
-function stopResize() {
-  if (!resizing) return
-  resizing = false
-  document.body.classList.remove('is-resizing-sider')
-  window.removeEventListener('pointermove', onResizeMove)
-  window.removeEventListener('pointerup', stopResize)
-  window.removeEventListener('pointercancel', stopResize)
-  persistSiderWidth()
-}
-
-function startResize(event) {
-  if (isMobile.value || collapsed.value) return
-  resizing = true
-  resizeStartX = event.clientX
-  resizeStartWidth = siderWidth.value
-  document.body.classList.add('is-resizing-sider')
-  // 监听挂到 window，拖到侧栏外也不会中断
-  window.addEventListener('pointermove', onResizeMove)
-  window.addEventListener('pointerup', stopResize)
-  window.addEventListener('pointercancel', stopResize)
-}
-
-/** 键盘调整（←/→），便于无障碍使用 */
-function nudgeWidth(delta) {
-  siderWidth.value = clampWidth(siderWidth.value + delta)
-  persistSiderWidth()
-}
-
-onUnmounted(() => {
-  // 组件卸载时兜底清理拖拽监听
-  resizing = false
-  document.body.classList.remove('is-resizing-sider')
-  window.removeEventListener('pointermove', onResizeMove)
-  window.removeEventListener('pointerup', stopResize)
-  window.removeEventListener('pointercancel', stopResize)
-})
 
 // ---------------- 面包屑 ----------------
 // 复用菜单树中的节点标题（分组的 label、页面的 meta.title）
@@ -480,25 +467,10 @@ const breadcrumbs = computed(() => {
   return crumbs
 })
 
-// 路由变化时：自动展开所在分组，窄屏下收起侧栏
+// 路由变化时同步窄屏状态（窄屏下自动收起侧栏；菜单展开逻辑在 SideNav 内）
 watch(
   () => route.path,
-  (path) => {
-    const segments = path.split('/').filter(Boolean)
-    let accumulated = ''
-    const ancestors = []
-    for (const segment of segments) {
-      accumulated += `/${segment}`
-      if (accumulated !== path && groupPathSet.has(accumulated)) {
-        ancestors.push(accumulated)
-      }
-    }
-
-    const missing = ancestors.filter((key) => !openKeys.value.includes(key))
-    if (missing.length > 0) {
-      openKeys.value = [...openKeys.value, ...missing]
-    }
-
+  () => {
     syncCollapsedByWidth()
   },
 )
@@ -567,393 +539,6 @@ onUnmounted(() => {
 })
 </script>
 
-<template>
-  <a-config-provider :theme="themeConfig">
-  <a-layout class="app-layout">
-    <a-layout-sider
-      v-model:collapsed="collapsed"
-      :trigger="null"
-      collapsible
-      :width="siderWidth"
-      :collapsed-width="0"
-      theme="light"
-      class="app-sider"
-    >
-      <div class="app-brand">Vue 3.5 Demo</div>
-
-      <a-menu
-        v-model:openKeys="openKeys"
-        :selected-keys="selectedKeys"
-        mode="inline"
-        theme="light"
-        class="app-menu"
-      >
-        <MenuItems :nodes="menuTree" />
-      </a-menu>
-    </a-layout-sider>
-
-    <!-- 拖拽手柄：固定在侧栏右边缘，拖动实时调整宽度 -->
-    <div
-      v-if="!collapsed && !isMobile"
-      class="sider-resizer"
-      :style="{ left: `${siderWidth}px` }"
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="拖动调整侧边栏宽度"
-      :aria-valuenow="siderWidth"
-      :aria-valuemin="SIDER_MIN_WIDTH"
-      :aria-valuemax="SIDER_MAX_WIDTH"
-      tabindex="0"
-      @pointerdown.prevent="startResize"
-      @keydown.left.prevent="nudgeWidth(-8)"
-      @keydown.right.prevent="nudgeWidth(8)"
-    ></div>
-
-    <a-layout
-      class="app-main"
-      :class="{ 'is-collapsed': collapsed || isMobile }"
-      :style="{ marginLeft: collapsed || isMobile ? '0px' : `${siderWidth}px` }"
-    >
-      <a-layout-header class="app-header">
-        <a-button
-          type="text"
-          class="app-trigger"
-          aria-label="打开 / 关闭菜单"
-          :aria-expanded="String(!collapsed)"
-          @click="collapsed = !collapsed"
-        >
-          <!-- 用 SVG 绘制三条横线：不受字体上下留白影响，hover 切换背景时也不会偏移 -->
-          <svg
-            class="trigger-icon"
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-            />
-          </svg>
-        </a-button>
-        <a-typography-text strong>Vue 3.5 Demo</a-typography-text>
-
-        <!-- 外部文档入口：头部菜单首位，链接指向中文站点并在新标签页打开 -->
-        <a-dropdown
-          v-model:open="externalMenuOpen"
-          trigger="hover"
-          :mouse-enter-delay="0"
-          :mouse-leave-delay="0.15"
-          placement="bottomRight"
-          overlay-class-name="external-links-overlay"
-        >
-          <a-button
-            type="text"
-            class="external-links-trigger"
-            title="外部文档"
-            aria-label="外部文档"
-            aria-haspopup="menu"
-            :aria-expanded="String(externalMenuOpen)"
-          >
-            <svg
-              class="header-icon"
-              viewBox="0 0 16 16"
-              width="16"
-              height="16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M6.3 9.7 9.7 6.3M5.2 5.6 6.8 4a2.5 2.5 0 0 1 3.5 3.5L8.7 9.1M10.8 10.4 9.2 12a2.5 2.5 0 0 1-3.5-3.5l1.6-1.6"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linecap="round"
-                fill="none"
-              />
-            </svg>
-          </a-button>
-
-          <template #overlay>
-            <a-menu :selectable="false" class="external-links-menu" @click="onExternalMenuClick">
-              <a-menu-item key="vue-docs" class="external-link-item">
-                <a
-                  class="external-link"
-                  href="https://cn.vuejs.org/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Vue 官方文档（中文站点，在新标签页打开）"
-                >
-                  <span class="external-link-text">Vue 官方文档</span>
-                  <svg
-                    class="external-link-icon"
-                    viewBox="0 0 16 16"
-                    width="12"
-                    height="12"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      d="M9.5 3H13v3.5M13 3 7.5 8.5M12 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2.5"
-                      stroke="currentColor"
-                      stroke-width="1.3"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      fill="none"
-                    />
-                  </svg>
-                </a>
-              </a-menu-item>
-              <a-menu-item key="ant-design-vue-docs" class="external-link-item">
-                <a
-                  class="external-link"
-                  href="https://antdv.com/docs/vue/introduce-cn/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Ant Design Vue 组件库文档（中文站点，在新标签页打开）"
-                >
-                  <span class="external-link-text">Ant Design Vue 组件库</span>
-                  <svg
-                    class="external-link-icon"
-                    viewBox="0 0 16 16"
-                    width="12"
-                    height="12"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <path
-                      d="M9.5 3H13v3.5M13 3 7.5 8.5M12 9.5V12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h2.5"
-                      stroke="currentColor"
-                      stroke-width="1.3"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      fill="none"
-                    />
-                  </svg>
-                </a>
-              </a-menu-item>
-            </a-menu>
-          </template>
-        </a-dropdown>
-
-        <!-- 基础主题：一键在日间 / 夜间之间切换（扩展主题下点击回到日间） -->
-        <a-button
-          type="text"
-          class="theme-toggle"
-          :title="baseToggleLabel"
-          :aria-label="baseToggleLabel"
-          :aria-pressed="String(isDark)"
-          @click="toggleTheme"
-        >
-          <!-- 图标表示「下一次要切换到的主题」，均用 SVG 保证几何居中 -->
-          <svg
-            v-if="themeMode === 'light'"
-            class="theme-icon"
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M10.7 2.4a6 6 0 1 0 3 9.7 5 5 0 0 1-3-9.7Z"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linejoin="round"
-              fill="none"
-            />
-          </svg>
-          <svg
-            v-else-if="themeMode === 'dark'"
-            class="theme-icon"
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4" fill="none" />
-            <path
-              d="M8 1v1.6M8 13.4V15M1 8h1.6M13.4 8H15M3.05 3.05l1.13 1.13M11.82 11.82l1.13 1.13M12.95 3.05l-1.13 1.13M4.18 11.82l-1.13 1.13"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-            />
-          </svg>
-          <!-- 护眼模式 → 日间：眼睛图标，提示关闭护眼并回到日间 -->
-          <svg
-            v-else-if="themeMode === 'eyeCare'"
-            class="theme-icon"
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M1.6 8S3.9 3.9 8 3.9 14.4 8 14.4 8 12.1 12.1 8 12.1 1.6 8 1.6 8Z"
-              stroke="currentColor"
-              stroke-width="1.3"
-              stroke-linejoin="round"
-              fill="none"
-            />
-            <circle cx="8" cy="8" r="2.1" stroke="currentColor" stroke-width="1.3" fill="none" />
-          </svg>
-          <!-- 暖阳 → 日间：日出图标（地平线 + 半个太阳） -->
-          <svg
-            v-else
-            class="theme-icon"
-            viewBox="0 0 16 16"
-            width="16"
-            height="16"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path
-              d="M2 12h12M4.5 12a3.5 3.5 0 0 1 7 0M8 2.5v2M3.2 5.2l1.4 1.4M12.8 5.2l-1.4 1.4"
-              stroke="currentColor"
-              stroke-width="1.4"
-              stroke-linecap="round"
-              fill="none"
-            />
-          </svg>
-        </a-button>
-
-        <!-- 扩展主题入口：独立于日间 / 夜间，菜单项由 THEME_MENU_GROUPS 驱动 -->
-        <a-dropdown trigger="click" placement="bottomRight" overlay-class-name="theme-menu-overlay">
-          <a-button
-            type="text"
-            class="theme-menu-trigger"
-            :title="themeMenuLabel"
-            :aria-label="themeMenuLabel"
-            aria-haspopup="menu"
-          >
-            <!-- 调色盘图标：表达「更多主题色」 -->
-            <svg
-              class="theme-icon"
-              viewBox="0 0 16 16"
-              width="16"
-              height="16"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                d="M8 1.8a6.2 6.2 0 1 0 0 12.4h1a1.4 1.4 0 0 0 0-2.8h-.5a1.2 1.2 0 0 1 0-2.4h2.3a2.9 2.9 0 0 0 2.9-2.9A5.9 5.9 0 0 0 8 1.8Z"
-                stroke="currentColor"
-                stroke-width="1.3"
-                stroke-linejoin="round"
-                fill="none"
-              />
-              <circle cx="5.3" cy="6" r=".9" fill="currentColor" />
-              <circle cx="8" cy="4.4" r=".9" fill="currentColor" />
-              <circle cx="10.7" cy="6" r=".9" fill="currentColor" />
-            </svg>
-          </a-button>
-
-          <template #overlay>
-            <a-menu
-              class="theme-menu"
-              :selected-keys="selectedExtraThemeKeys"
-              @click="onThemeMenuSelect"
-            >
-              <a-menu-item-group
-                v-for="group in THEME_MENU_GROUPS"
-                :key="group.key"
-                :title="group.label"
-              >
-                <a-menu-item
-                  v-for="key in group.themes"
-                  :key="key"
-                  :class="['theme-menu-item', { 'theme-menu-item-toggle': group.toggle }]"
-                >
-                  <!-- 色块直接取主题主色，新增主题自动生效 -->
-                  <span
-                    class="theme-swatch"
-                    :style="{ backgroundColor: THEMES[key].palette.primary }"
-                    aria-hidden="true"
-                  ></span>
-                  <span>{{ THEME_LABELS[key] }}</span>
-                  <!-- 开关型主题显示当前启用状态，与设置页开关文案一致 -->
-                  <span v-if="group.toggle" class="theme-toggle-state">
-                    {{ eyeCareEnabled ? '开' : '关' }}
-                  </span>
-                </a-menu-item>
-              </a-menu-item-group>
-            </a-menu>
-          </template>
-        </a-dropdown>
-
-      </a-layout-header>
-
-      <a-layout-content ref="contentRef" class="app-content">
-        <!-- 面包屑：放在滚动内容区内部，随页面内容正常滚动（不使用 fixed / sticky） -->
-        <div class="app-breadcrumb-bar">
-          <a-breadcrumb separator="›" aria-label="面包屑导航">
-            <a-breadcrumb-item v-for="(crumb, index) in breadcrumbs" :key="crumb.path">
-              <RouterLink v-if="crumb.clickable" :to="crumb.path" class="crumb-link">
-                {{ crumb.title }}
-              </RouterLink>
-              <span
-                v-else
-                class="crumb-text"
-                :class="{ 'crumb-current': index === breadcrumbs.length - 1 }"
-                :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined"
-              >
-                {{ crumb.title }}
-              </span>
-            </a-breadcrumb-item>
-          </a-breadcrumb>
-        </div>
-
-        <!-- 横向滚动容器：只有内容超宽时才出现横向滚动条 -->
-        <div class="app-scroll" @wheel="onContentWheel">
-          <RouterView />
-          <SourceLinks />
-        </div>
-      </a-layout-content>
-    </a-layout>
-
-    <!-- 回到顶部：内容区滚动后显示，点击平滑滚回顶部 -->
-    <div
-      class="back-to-top"
-      :class="{ 'is-visible': showBackToTop }"
-      :aria-hidden="showBackToTop ? 'false' : 'true'"
-    >
-      <a-button
-        type="primary"
-        shape="circle"
-        size="large"
-        class="back-to-top-btn"
-        aria-label="回到顶部"
-        title="回到顶部"
-        :tabindex="showBackToTop ? 0 : -1"
-        @click="scrollToTop"
-      >
-        <svg
-          class="back-to-top-icon"
-          viewBox="0 0 16 16"
-          width="16"
-          height="16"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path
-            d="M8 13V3M3.8 7.2 8 3l4.2 4.2"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            fill="none"
-          />
-        </svg>
-      </a-button>
-    </div>
-  </a-layout>
-  </a-config-provider>
-</template>
-
 <style lang="less" scoped>
 .app-layout {
   /* 顶部栏与侧栏头部共用的高度基准，保证两者水平基准线完全一致 */
@@ -966,24 +551,6 @@ onUnmounted(() => {
 }
 
 
-/* 竖屏全屏、独立滚动的侧边栏 */
-.app-sider {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  height: 100vh;
-  height: 100dvh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  /* 滚动到边界时不把滚动传递给页面主体 */
-  overscroll-behavior: contain;
-  z-index: 100;
-  border-right: 1px solid @color-border-light;
-  scrollbar-gutter: stable;
-}
-
-
 /* 内容区为固定侧栏让出宽度（宽度由内联样式实时驱动） */
 .app-main {
   min-width: 0;
@@ -991,46 +558,6 @@ onUnmounted(() => {
   height: 100%;
   overflow: hidden;
   transition: margin-left 0.2s;
-}
-
-
-/* 侧栏拖拽手柄：贴右侧边缘，悬停显示 col-resize 与高亮线 */
-.sider-resizer {
-  position: fixed;
-  top: 0;
-  bottom: 0;
-  width: 8px;
-  cursor: col-resize;
-  transform: translateX(-50%);
-  z-index: 101;
-  touch-action: none;
-}
-
-
-.sider-resizer::after {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 2px;
-  content: '';
-  background: transparent;
-  transform: translateX(-50%);
-  transition: background-color 0.2s;
-}
-
-
-.sider-resizer:hover::after,
-.sider-resizer:focus-visible::after {
-  background: @color-text-secondary;
-}
-
-
-/* 窄屏展开时以浮层形式覆盖内容 */
-@media (max-width: 991px) {
-  .app-sider:not(.ant-layout-sider-collapsed) {
-    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.12);
-  }
 }
 
 
@@ -1084,160 +611,6 @@ onUnmounted(() => {
   .app-breadcrumb-bar :deep(.ant-breadcrumb) {
     font-size: 13px;
   }
-}
-
-
-.app-brand {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  /*
-   * 与顶部栏同高（64px），并补一条同色底边：
-   * 两者都是 border-box，内容区高度同为 63px，文字中心都落在 31.5px，
-   * 因此在任何字体大小、任何屏宽下都处于同一水平基准线。
-   */
-  display: flex;
-  align-items: center;
-  height: var(--app-header-height);
-  padding: 0 24px;
-  font-size: 15px;
-  font-weight: 600;
-  /* 比主色 #1677ff 更深一档，15px 文字在白底对比度约 6.2:1 */
-  color: #0958d9;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  background: @color-white;
-  border-bottom: 1px solid @color-border-light;
-}
-
-
-/*
- * 关闭菜单自带的右边框：antd 的 .ant-menu-light.ant-menu-root.ant-menu-inline
- * 权重为 3 个类，单写 .app-menu 会被覆盖，导致菜单深色边框与侧栏边框叠加，
- * 视觉上比顶部栏的 1px 分割线更粗更深。这里提高权重确保覆盖生效。
- */
-.app-sider .app-menu {
-  border-inline-end: none;
-}
-
-
-.app-menu :deep(a) {
-  color: inherit;
-}
-
-
-/*
- * 导航配色（默认 / 悬浮 / 激活 / 移动端共用同一套，antd 蓝色系）
- * - 默认文字 #1f1f1f：白底对比度约 16:1
- * - 悬浮文字 #0958d9 + 背景 #f0f5ff：对比度约 5.6:1
- * - 激活文字 #0958d9 + 背景 #e6f4ff：对比度约 5.5:1
- * 均满足 WCAG AA（正文 4.5:1）。
- */
-.app-menu :deep(.ant-menu-item),
-.app-menu :deep(.ant-menu-submenu-title) {
-  color: #1f1f1f;
-}
-
-
-.app-menu :deep(.ant-menu-item:hover),
-.app-menu :deep(.ant-menu-submenu-title:hover) {
-  color: #0958d9;
-  background-color: #f0f5ff;
-}
-
-
-.app-menu :deep(.ant-menu-item-selected) {
-  color: #0958d9;
-  background-color: #e6f4ff;
-}
-
-
-/* 选中项再次悬浮时加深一档，避免文字与背景对比度下降 */
-.app-menu :deep(.ant-menu-item-selected:hover) {
-  color: #003eb3;
-  background-color: #d6e4ff;
-}
-
-
-/* 含选中子项的分组标题：仅文字高亮，不再叠加背景，保持层级清晰 */
-.app-menu :deep(.ant-menu-submenu-selected > .ant-menu-submenu-title) {
-  color: #0958d9;
-}
-
-
-/* 展开箭头属于非文字图形，保持 3:1 以上即可 */
-.app-menu :deep(.ant-menu-submenu-arrow) {
-  color: @color-text-secondary;
-}
-
-
-.app-header {
-  /* 吸附在视口顶部：页面滚动时导航栏不消失 */
-  position: sticky;
-  top: 0;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  /* 与侧栏头部共用同一高度变量，且用 flex 居中而非 line-height */
-  height: var(--app-header-height);
-  line-height: normal;
-  gap: 8px;
-  padding: 0 16px;
-  background: @color-white;
-  border-bottom: 1px solid @color-border-light;
-}
-
-
-.app-trigger {
-  /* 用 flex 居中替代基线对齐，消除图标上下偏移 */
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-}
-
-
-/* SVG 图标：block 级 + 固定尺寸，避免基线对齐和字体度量带来的偏移 */
-.trigger-icon {
-  display: block;
-  flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
-}
-
-
-/* 外部文档入口：位于头部右侧菜单组首位，用 auto 外边距把整组推到最右侧 */
-.external-links-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: auto;
-}
-
-
-/* 主题切换按钮：与外部文档入口并排，图标同样用 flex 精确居中 */
-.theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 4px;
-}
-
-
-/* 扩展主题菜单入口：与切换按钮并排，图标 flex 精确居中 */
-.theme-menu-trigger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 4px;
-}
-
-
-.theme-icon,
-.header-icon {
-  display: block;
-  flex: 0 0 auto;
 }
 
 
@@ -1372,107 +745,9 @@ onUnmounted(() => {
 </style>
 
 <style lang="less">
-/* 作用于 body 的拖拽状态样式：scoped 样式无法直接命中 body，因此放在非 scoped 块 */
-body.is-resizing-sider {
-  cursor: col-resize;
-  /* 拖拽期间禁止选中文本，避免拖出蓝色选区 */
-  user-select: none;
-}
-
 /* 拖拽时关闭过渡，让内容区实时跟手，松手后恢复过渡 */
 body.is-resizing-sider .app-main {
   transition: none;
-}
-
-/* 拖拽过程中指示线同样保持灰色（与 hover 一致） */
-body.is-resizing-sider .sider-resizer::after {
-  background: @color-text-secondary;
-}
-
-/* ---------------- 扩展主题菜单（浮层挂在 body 上，需非 scoped 样式） ----------------
- * 菜单结构由 THEME_MENU_GROUPS 驱动，这里只负责「色块 + 文字」的排版，
- * 各项颜色交给 antd token（含夜间算法、暖阳 token），无需逐主题覆盖。
- */
-.theme-menu-overlay .ant-dropdown-menu {
-  min-width: 168px;
-}
-
-.theme-menu-overlay .theme-menu-item .ant-dropdown-menu-title-content {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* 开关型主题（护眼）的「开 / 关」状态：跟随文字颜色，弱化显示 */
-.theme-menu-overlay .theme-toggle-state {
-  margin-left: auto;
-  padding-left: 8px;
-  font-size: 12px;
-  color: inherit;
-  opacity: 0.65;
-}
-
-/* ---------------- 头部外部文档菜单（浮层挂在 body 上，需非 scoped 样式） ---------------- */
-.external-links-overlay .ant-dropdown-menu {
-  min-width: 200px;
-}
-
-.external-links-overlay .ant-dropdown-menu-item.external-link-item {
-  padding: 0;
-}
-
-.external-links-overlay .external-link-item .ant-dropdown-menu-title-content {
-  flex: 1;
-  min-width: 0;
-}
-
-.external-links-overlay .external-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 5px 12px;
-  color: inherit;
-}
-
-.external-links-overlay .external-link:hover {
-  color: inherit;
-}
-
-.external-links-overlay .external-link-text {
-  flex: 1;
-  min-width: 0;
-}
-
-.external-links-overlay .external-link-icon {
-  display: block;
-  flex: 0 0 auto;
-  opacity: 0.65;
-}
-
-.external-links-overlay .external-link:hover .external-link-icon {
-  opacity: 1;
-}
-
-.theme-swatch {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 12px;
-  height: 12px;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  border-radius: 50%;
-}
-
-body.theme-dark .theme-swatch {
-  border-color: rgba(255, 255, 255, 0.25);
-}
-
-body.theme-warm .theme-swatch {
-  border-color: rgba(61, 43, 31, 0.2);
-}
-
-body.theme-eye-green .theme-swatch {
-  border-color: rgba(47, 61, 51, 0.2);
 }
 
 /* ---------------- 夜间模式：自定义样式部分 ----------------
