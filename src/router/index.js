@@ -233,6 +233,30 @@ const router = createRouter({
       component: () => import('@/views/plugin-demos/PluginExamplesView.vue'),
       meta: { title: 'Vue 插件示例' },
     },
+    // 示例：路由记录同时包含 children 与 redirect 时必须提供 component
+    {
+      path: '/router/nested-redirect',
+      name: 'router-nested-redirect',
+      // 父级组件提供嵌套的 <RouterView /> 作为子路由渲染出口
+      component: () => import('@/views/router-demos/NestedRedirectLayout.vue'),
+      // 访问父路径时重定向到默认子路由
+      redirect: '/router/nested-redirect/overview',
+      meta: { title: '嵌套路由 + redirect' },
+      children: [
+        {
+          path: 'overview',
+          name: 'router-nested-redirect-overview',
+          component: () => import('@/views/router-demos/NestedRedirectOverview.vue'),
+          meta: { title: '默认子路由（overview）' },
+        },
+        {
+          path: 'detail',
+          name: 'router-nested-redirect-detail',
+          component: () => import('@/views/router-demos/NestedRedirectDetail.vue'),
+          meta: { title: '子路由（detail）' },
+        },
+      ],
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
