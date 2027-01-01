@@ -12,9 +12,9 @@ const AboutView = import('@/views/AboutView.vue')
 // 顶部进度条：隐藏右上角旋转 spinner，让进度条更简洁
 NProgress.configure({ showSpinner: false, minimum: 0.1, speed: 400, trickleSpeed: 200 })
 
-console.log(AboutView);
+// about 页面里单文件组件有自定义的块 plugin-test 有自定义的插件 pluginTest 去处理这个块 这里打印看数据解构
 AboutView.then((result) => {
-  console.log(result)
+  console.log(result, 'about 自定义快')
 });
 
 const router = createRouter({
