@@ -65,6 +65,23 @@ function uniqueHrefs(wrapper) {
   return [...new Set(wrapper.findAll('.ant-menu-item a').map((a) => a.attributes('href')))]
 }
 
+/**
+ * 路由使用 hash 模式时，菜单链接的 href 形如 "#/computed/basic"；
+ * 与 router.currentRoute.path（形如 "/computed/basic"）比较前需要去掉 hash 前缀。
+ */
+function hrefToPath(href) {
+  if (!href) return href
+  return href.startsWith('#') ? href.slice(1) : href
+}
+
+/** 带 redirect 的菜单点击后会落到重定向目标，按路由表计算最终路径 */
+function expectedPathOf(href) {
+  const path = hrefToPath(href)
+  const record = router.getRoutes().find((route) => route.path === path)
+  const redirect = record?.redirect
+  return typeof redirect === 'string' ? hrefToPath(redirect) : path
+}
+
 function findSubMenu(wrapper, text) {
   return wrapper
     .findAll('.ant-menu-submenu')
@@ -96,7 +113,7 @@ beforeEach(() => {
 describe('App 导航菜单（Ant Design 版）', () => {
   it('自动收集路由并过滤隐藏路由 / 404 路由', async () => {
     const wrapper = await mountApp()
-    const hrefs = uniqueHrefs(wrapper)
+    const hrefs = uniqueHrefs(wrapper).map(hrefToPath)
 
     expect(hrefs).toContain('/')
     expect(hrefs).toContain('/computed/basic')
@@ -114,7 +131,7 @@ describe('App 导航菜单（Ant Design 版）', () => {
 
     const childHrefs = computedMenu
       .findAll('.ant-menu-item a')
-      .map((a) => a.attributes('href'))
+      .map((a) => hrefToPath(a.attributes('href')))
 
     expect(childHrefs).toContain('/computed/basic')
     expect(childHrefs).toContain('/computed/writable')
@@ -125,8 +142,13 @@ describe('App 导航菜单（Ant Design 版）', () => {
     const wrapper = await mountApp()
     const computedMenu = findSubMenu(wrapper, 'Computed 总览')
     const groupTitle = computedMenu.find('.menu-title-wrap')
-    const basicLink = computedMenu.find('a[href="/computed/basic"]')
-    const overviewLink = computedMenu.find('.ant-menu-item a[href="/computed"]')
+    const menuLinks = computedMenu.findAll('.ant-menu-item a')
+    const basicLink = menuLinks.find(
+      (link) => hrefToPath(link.attributes('href')) === '/computed/basic',
+    )
+    const overviewLink = menuLinks.find(
+      (link) => hrefToPath(link.attributes('href')) === '/computed',
+    )
 
     expect(groupTitle.attributes('title')).toBe(groupTitle.text())
     expect(basicLink.attributes('title')).toBe(basicLink.text())
@@ -149,15 +171,18 @@ describe('App 导航菜单（Ant Design 版）', () => {
 
       await link.trigger('click')
 
+      const expectedPath = expectedPathOf(href)
       await vi.waitFor(
         () => {
-          expect(router.currentRoute.value.path, `点击 ${href} 后路由不正确`).toBe(href)
+          expect(router.currentRoute.value.path, `点击 ${href} 后路由不正确`).toBe(
+            expectedPath,
+          )
 
           const selectedHrefs = wrapper
             .findAll('.ant-menu-item-selected a')
-            .map((item) => item.attributes('href'))
+            .map((item) => hrefToPath(item.attributes('href')))
 
-          expect(selectedHrefs, `点击 ${href} 后高亮不正确`).toContain(href)
+          expect(selectedHrefs, `点击 ${href} 后高亮不正确`).toContain(expectedPath)
         },
         { timeout: 3000 },
       )
@@ -330,7 +355,7 @@ describe('App 导航菜单（Ant Design 版）', () => {
 
     const selectedHrefs = wrapper
       .findAll('.ant-menu-item-selected a')
-      .map((item) => item.attributes('href'))
+      .map((item) => hrefToPath(item.attributes('href')))
     expect(selectedHrefs).toContain('/component/prop-destructure')
 
     // 点击父组件按钮：错误写法停在旧值，两种正确写法都跟着更新
@@ -361,7 +386,7 @@ describe('App 导航菜单（Ant Design 版）', () => {
 
     const selectedHrefs = wrapper
       .findAll('.ant-menu-item-selected a')
-      .map((item) => item.attributes('href'))
+      .map((item) => hrefToPath(item.attributes('href')))
     expect(selectedHrefs).toContain('/component/one-way-flow')
 
     const findButton = (text) =>
@@ -453,7 +478,7 @@ describe('App 导航菜单（Ant Design 版）', () => {
       expect(wrapper.find('.app-content').text()).toContain('事件校验')
       const selectedHrefs = wrapper
         .findAll('.ant-menu-item-selected a')
-        .map((item) => item.attributes('href'))
+        .map((item) => hrefToPath(item.attributes('href')))
       expect(selectedHrefs).toContain('/component/event-validation')
 
       const findButton = (text) =>
@@ -513,7 +538,7 @@ describe('App 导航菜单（Ant Design 版）', () => {
     expect(wrapper.find('.app-content').text()).toContain('数组/对象默认值的工厂函数')
     const selectedHrefs = wrapper
       .findAll('.ant-menu-item-selected a')
-      .map((item) => item.attributes('href'))
+      .map((item) => hrefToPath(item.attributes('href')))
     expect(selectedHrefs).toContain('/component/prop-defaults')
 
     const a = wrapper.find('.instance-a')

@@ -19,10 +19,18 @@
 
     <div class="layout">
       <div class="scenarios">
-        <a-card v-for="item in scenarios" :key="item.key" size="small" class="scenario" :title="item.title">
+        <a-card v-for="item in scenarios" :key="item.key" size="small" class="scenario" :title="item.title" :data-scenario="item.key">
           <p class="desc">{{ item.desc }}</p>
           <pre class="code">{{ item.code }}</pre>
-          <a-button type="primary" size="small" @click="run(item)">触发</a-button>
+          <a-button
+            type="primary"
+            size="small"
+            :loading="item.key === 'cancelled' && cancelledRunning"
+            :data-scenario-run="item.key"
+            @click="run(item)"
+          >
+            触发
+          </a-button>
         </a-card>
 
         <a-card size="small" class="scenario" title="组件内守卫：beforeRouteEnter">
@@ -66,11 +74,18 @@
 </template>
 
 <script setup>
-import { onMounted, onUnmounted } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { demoLog, clearDemoLog, describeNavigationResult, setupNavGuardDemo } from '@/router/navGuardDemo'
+import {
+  demoLog,
+  clearDemoLog,
+  describeNavigationResult,
+  runCancelledNavigationDemo,
+  setupNavGuardDemo,
+} from '@/router/navGuardDemo'
 
 const router = useRouter()
+const cancelledRunning = ref(false)
 let teardown = () => {}
 
 onMounted(() => {
@@ -141,10 +156,20 @@ const scenarios = [
   {
     key: 'cancelled',
     title: '6. 导航被更新的导航取消',
-    desc: '先发起一个耗时 800ms 的导航，再立刻发起另一个，前者 resolve 为 cancelled。',
-    code: `const first = router.push({ path: about, query: { case: 'slow' } })
-router.push(about) // 取消 first
-const failure = await first // cancelled`,
+    desc:
+      '先发起一个耗时 800ms 的导航，紧接着再发起一次新导航，前者 resolve 为 cancelled。' +
+      '这里的第二次导航仍指向本演示页（仅更新 query），所以页面不会卸载，可以直接在右侧看到两条结果；' +
+      '如果把第二次导航换成其他路由，取消语义完全相同，只是演示页会被替换。',
+    code: `const first = router.push({
+  path: '/router/nav-guard',
+  query: { case: 'slow' }, // 全局守卫等待 800ms
+})
+await nextTick() // 确保慢导航已经进入守卫
+const second = router.push({
+  path: '/router/nav-guard', // 仍是演示页，只更新 query
+  query: { cancelled: '1' },
+})
+// first → cancelled(4)；second → 成功；演示页不会卸载`,
     location: 'cancelled',
   },
   {
@@ -159,9 +184,7 @@ const failure = await first // cancelled`,
 
 async function run(item) {
   if (item.location === 'cancelled') {
-    const first = router.push({ path: about, query: { case: 'slow' } })
-    await router.push(about)
-    record('push(慢导航)', describeNavigationResult(await first))
+    await runCancelledScenario()
     return
   }
   if (item.location === 'duplicated') {
@@ -169,6 +192,24 @@ async function run(item) {
     return
   }
   await navigate(item.location)
+}
+
+/**
+ * 「被更新的导航取消」场景：
+ * 两次导航的目标都是演示页，第二次只修改 query，
+ * 因此演示页不会卸载，push().then 的结果能持续显示在日志面板中。
+ */
+async function runCancelledScenario() {
+  // 防止连续点击导致多组并发导航互相干扰
+  if (cancelledRunning.value) return
+  cancelledRunning.value = true
+  try {
+    const { firstResult, secondResult } = await runCancelledNavigationDemo(router)
+    record('push(慢导航 ?case=slow)', describeNavigationResult(firstResult))
+    record('push(新导航 ?cancelled=1)', describeNavigationResult(secondResult))
+  } finally {
+    cancelledRunning.value = false
+  }
 }
 
 async function navigate(location) {

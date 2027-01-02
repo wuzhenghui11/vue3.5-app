@@ -1,5 +1,8 @@
-import { reactive } from 'vue'
+import { nextTick, reactive } from 'vue'
 import { isNavigationFailure, NavigationFailureType } from 'vue-router'
+
+/** 导航守卫演示页的路径：慢导航与取消导航都以它为目标，保证演示页不卸载 */
+export const NAV_GUARD_DEMO_PATH = '/router/nav-guard'
 
 // ---------------- 演示日志（模块级，离开演示页再回来仍可看到结果） ----------------
 export const demoLog = reactive([])
@@ -29,10 +32,55 @@ export function describeNavigationResult(result) {
 }
 
 /**
+ * 演示「导航被更新的导航取消」的完整流程。
+ *
+ * 关键修复：第二次导航的目标仍然是演示页本身（只更新 query），
+ * 因此演示页不会卸载，日志面板可以持续显示结果。
+ * 取消语义与跳转到其他路由完全一致：后发起的导航会把 pendingLocation
+ * 指向新目标，旧导航在守卫结束后检测到目标不匹配，从而返回 cancelled。
+ *
+ * @returns {Promise<{
+ *   firstTarget: object, secondTarget: object,
+ *   firstResult: unknown, secondResult: unknown,
+ * }>}
+ */
+export async function runCancelledNavigationDemo(router) {
+  const attempt = String(Date.now())
+
+  const firstTarget = {
+    path: NAV_GUARD_DEMO_PATH,
+    query: { case: 'slow', attempt },
+  }
+  const secondTarget = {
+    path: NAV_GUARD_DEMO_PATH,
+    query: { cancelled: '1', attempt },
+  }
+
+  // 第一次导航：命中全局守卫的 slow 分支，守卫会等待 800ms
+  const firstPromise = router.push(firstTarget)
+
+  // 等待一个 tick，确保慢导航已经真正进入守卫，
+  // 避免两次 push 发生在同一 tick 时看不到“在途导航被取消”的过程
+  await nextTick()
+
+  // 第二次导航：更新 pendingLocation，第一次导航随后会被判定为 cancelled
+  const secondPromise = router.push(secondTarget)
+
+  const [firstResult, secondResult] = await Promise.all([firstPromise, secondPromise])
+  return { firstTarget, secondTarget, firstResult, secondResult }
+}
+
+/**
  * 注册演示用的全局守卫与错误回调，返回注销函数。
  * 所有场景都通过目标路由的 query.case 区分，避免影响其他页面。
+ *
+ * @param {import('vue-router').Router} router
+ * @param {{ slowDelay?: number }} [options]
+ *   slowDelay：慢导航守卫的等待时长，默认 800ms；测试中可调小以加快执行。
  */
-export function setupNavGuardDemo(router) {
+export function setupNavGuardDemo(router, options = {}) {
+  const { slowDelay = 800 } = options
+
   // ---------- 返回值风格的全局前置守卫 ----------
   const removeReturnGuard = router.beforeEach(async (to) => {
     switch (to.query.case) {
@@ -50,7 +98,7 @@ export function setupNavGuardDemo(router) {
         return Promise.reject(new Error('异步守卫返回的 Promise 被 reject'))
       // 辅助场景：模拟耗时守卫，用于制造「被后续导航取消」
       case 'slow':
-        await new Promise((resolve) => setTimeout(resolve, 800))
+        await new Promise((resolve) => setTimeout(resolve, slowDelay))
         return true
       default:
         return true
