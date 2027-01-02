@@ -257,6 +257,31 @@ const router = createRouter({
         },
       ],
     },
+    // 示例：导航守卫与各类 navigation failures（全局守卫在进入演示页时注册，见 src/router/navGuardDemo.js）
+    {
+      path: '/router/nav-guard',
+      name: 'router-nav-guard',
+      component: () => import('@/views/nav-guard-demos/NavGuardDemoView.vue'),
+      meta: { title: '导航守卫与 Navigation Failures' },
+    },
+    {
+      path: '/router/nav-guard/about',
+      name: 'router-nav-guard-about',
+      component: () => import('@/views/nav-guard-demos/NavGuardAboutView.vue'),
+      meta: { title: '守卫目标页 About' },
+    },
+    {
+      path: '/router/nav-guard/protected',
+      name: 'router-nav-guard-protected',
+      component: () => import('@/views/nav-guard-demos/NavGuardProtectedView.vue'),
+      meta: { title: 'beforeRouteEnter 拦截' },
+    },
+    {
+      path: '/router/nav-guard/editor',
+      name: 'router-nav-guard-editor',
+      component: () => import('@/views/nav-guard-demos/NavGuardEditorView.vue'),
+      meta: { title: 'beforeRouteLeave 拦截' },
+    },
     // 演示「隐藏路由」：存在但不会出现在菜单中
     {
       path: '/hidden-demo',
